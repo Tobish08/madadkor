@@ -1,0 +1,26 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# Local tooling, native packages, signing material and test output
+.claude/
+.netlify/
+.vercel/
+.gradle/
+*.apk
+*.aab
+*.ipa
+*.p12
+*.mobileprovision
+*.log
+coverage/
+.web-check/
+outputs/

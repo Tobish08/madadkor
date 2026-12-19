@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Madadkor",
+    "slug": "madadkor",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "scheme": "madadkor",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F4F2ED"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.madadkor.app"
+    },
+    "android": {
+      "package": "org.madadkor.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#182746",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-audio",
+      "expo-video"
+    ]
+  }
+}

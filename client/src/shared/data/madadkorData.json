@@ -1,0 +1,224 @@
+{
+  "brand": {
+    "name": "Madadkor",
+    "monogram": "dk",
+    "tagline": {
+      "tj": "Мададгори рақамии шумо барои сафари бехатар",
+      "ru": "Твой цифровой помощник для безопасной работы",
+      "en": "Your smart assistant for safe labor migration"
+    }
+  },
+  "ui": {
+    "tj": {
+      "home_title": "Шумо дар кадом марҳила ҳастед?",
+      "btn_at_home": "Ман дар Ватан ҳастам (Нақшаи сафар)",
+      "btn_abroad": "Ман аллакай дар хориҷа ҳастам",
+      "tab_planner": "Интихоби кишвар ва виза",
+      "tab_scanner": "Санҷиши вакансия (Анти-фиреб)",
+      "tab_sos": "Кӯмаки фаврӣ (Офлайн SOS)"
+    },
+    "ru": {
+      "home_title": "На каком этапе вы сейчас находитесь?",
+      "btn_at_home": "Я на родине (Планирую поездку)",
+      "btn_abroad": "Я уже за границей",
+      "tab_planner": "Подбор страны и визы",
+      "tab_scanner": "Проверка вакансии (Анти-обман)",
+      "tab_sos": "Экстренная помощь (Офлайн SOS)"
+    },
+    "en": {
+      "home_title": "What stage of your journey are you at?",
+      "btn_at_home": "I am at home (Planning migration)",
+      "btn_abroad": "I am already abroad",
+      "tab_planner": "Country & Visa Planner",
+      "tab_scanner": "Scam Vacancy Detector",
+      "tab_sos": "Emergency Help (Offline SOS)"
+    }
+  },
+  "ai_system_prompt": "Ты — адаптивный ИИ-навигатор Madadkor AI (проект при поддержке МОМ/IOM). Автоматически определи язык и стиль пользователя (таджикский, русский, английский или разговорный диалект) и отвечай на том же простом, уважительном языке. Защищай от мошенников, не гарантируй выдачу визы (давай только официальные требования для снижения риска отказа), предупреждай о запрете предоплаты за трудоустройство и передачи паспорта.",
+  "countries": [
+    {
+      "id": "ru",
+      "flag": "🇷🇺",
+      "name": {
+        "tj": "Русия",
+        "ru": "Россия",
+        "en": "Russia"
+      },
+      "visa_required": false,
+      "avg_salary_usd": "650–1000",
+      "start_budget_usd": {
+        "ticket": 220,
+        "documents": 180,
+        "first_month": 200,
+        "total": 600
+      },
+      "visa_steps": {
+        "tj": [
+          "Дар корти муҳоҷират ҳатман мақсади сафарро «КОР» (РАБОТА) қайд кунед",
+          "Дар давоми 15 рӯз ба қайди муҳоҷиратӣ гузоред",
+          "Дар давоми 30 рӯз патенти меҳнатӣ гиред"
+        ],
+        "ru": [
+          "В миграционной карте на границе обязательно укажите цель визита «РАБОТА»",
+          "Встаньте на миграционный учёт (регистрацию) в течение 15 дней",
+          "Оформите трудовой патент в течение 30 дней с даты въезда"
+        ],
+        "en": [
+          "Select 'WORK' (РАБОТА) as the purpose of visit on your migration card at the border",
+          "Complete migration registration within 15 calendar days",
+          "Apply for a work patent within 30 days of arrival"
+        ]
+      }
+    },
+    {
+      "id": "kr",
+      "flag": "🇰🇷",
+      "name": {
+        "tj": "Кореяи Ҷанубӣ (EPS)",
+        "ru": "Южная Корея (EPS)",
+        "en": "South Korea (EPS)"
+      },
+      "visa_required": true,
+      "avg_salary_usd": "1600–2100",
+      "start_budget_usd": {
+        "ticket": 550,
+        "documents": 150,
+        "first_month": 300,
+        "total": 1000
+      },
+      "visa_steps": {
+        "tj": [
+          "Супоридани имтиҳони расмии забони кореягӣ (EPS-TOPIK)",
+          "Гирифтани раводиди кории E-9 танҳо тавассути марказҳои давлатии Вазорати меҳнат",
+          "Ба миёнаравони хусусӣ барои «навбат» пул надиҳед"
+        ],
+        "ru": [
+          "Сдать официальный экзамен по корейскому языку (EPS-TOPIK)",
+          "Оформить рабочую визу E-9 строго через государственные центры при Минтруда РТ",
+          "Не платить частным посредникам за «ускорение очереди»"
+        ],
+        "en": [
+          "Pass the official Korean language exam (EPS-TOPIK)",
+          "Obtain an E-9 work visa strictly through state centers under the Ministry of Labor",
+          "Never pay private brokers for queue placement"
+        ]
+      }
+    },
+    {
+      "id": "gb",
+      "flag": "🇬🇧",
+      "name": {
+        "tj": "Британияи Кабир",
+        "ru": "Великобритания",
+        "en": "United Kingdom"
+      },
+      "visa_required": true,
+      "avg_salary_usd": "1800–2400",
+      "start_budget_usd": {
+        "ticket": 550,
+        "documents": 380,
+        "first_month": 270,
+        "total": 1200
+      },
+      "visa_steps": {
+        "tj": [
+          "Гирифтани сертификати расмии спонсорӣ (CoS) аз оператори аккредитатсияшуда",
+          "Пур кардани анкетаи онлайн дар сомонаи расмии GOV.UK",
+          "Барои худи сертификати CoS ба миёнаравон пул надиҳед"
+        ],
+        "ru": [
+          "Получить официальный сертификат спонсорства (CoS) от аккредитованного оператора",
+          "Заполнить онлайн-анкету на официальном сайте GOV.UK и сдать биометрию",
+          "Не платить посредникам за сам сертификат CoS — он выдаётся бесплатно"
+        ],
+        "en": [
+          "Obtain an official Certificate of Sponsorship (CoS) from an accredited scheme operator",
+          "Submit your online application via GOV.UK and complete biometrics",
+          "Never pay brokers for the CoS itself — licensed operators do not sell certificates"
+        ]
+      }
+    }
+  ],
+  "offline_sos_contacts": [
+    {
+      "country": "TJ",
+      "phone": "+992 37 221 99 68",
+      "title": {
+        "en": "Ministry of Foreign Affairs · public enquiries",
+        "ru": "МИД Таджикистана · обращения граждан",
+        "tj": "Вазорати корҳои хориҷӣ · муроҷиатҳои шаҳрвандон"
+      },
+      "source": "https://www.mfa.tj/ru/main/kontakty"
+    },
+    {
+      "title": {
+        "tj": "Сафорати ҶТ дар Федератсияи Русия",
+        "ru": "Посольство РТ в Российской Федерации",
+        "en": "Embassy of Tajikistan in Russia"
+      },
+      "phone": "+7 (495) 690-41-86",
+      "country": "RU",
+      "source": "https://www.mfa.tj/ru/moscow/kontakty"
+    },
+    {
+      "title": {
+        "en": "Emergency services in the European Union",
+        "ru": "Экстренные службы Евросоюза",
+        "tj": "Хадамоти фаврӣ дар Иттиҳоди Аврупо"
+      },
+      "phone": "112",
+      "country": "EU",
+      "source": "https://digital-strategy.ec.europa.eu/en/policies/112"
+    },
+    {
+      "country": "UK",
+      "phone": "999",
+      "title": {
+        "en": "Police · immediate danger",
+        "ru": "Полиция · непосредственная опасность",
+        "tj": "Полис · хатари фаврӣ"
+      },
+      "source": "https://www.gov.uk/contact-police"
+    },
+    {
+      "country": "UK",
+      "phone": "101",
+      "title": {
+        "en": "Police · non-emergency reports",
+        "ru": "Полиция · несрочные обращения",
+        "tj": "Полис · муроҷиати ғайрифаврӣ"
+      },
+      "source": "https://www.gov.uk/contact-police"
+    },
+    {
+      "country": "DE",
+      "phone": "+49 30 1815 1111",
+      "title": {
+        "en": "Working and Living in Germany · migration advice",
+        "ru": "Работа и жизнь в Германии · консультации",
+        "tj": "Кор ва зиндагӣ дар Олмон · машварат"
+      },
+      "source": "https://www.make-it-in-germany.com/en/advice-support/hotline"
+    },
+    {
+      "country": "RU",
+      "phone": "+7 495 967 98 44",
+      "title": {
+        "en": "Tajikistan Labour Ministry · migration office in Russia",
+        "ru": "Представительство Минтруда Таджикистана по миграции в России",
+        "tj": "Намояндагии Вазорати меҳнати Тоҷикистон дар Русия"
+      },
+      "source": "https://www.mfa.tj/ru/moscow/kontakty"
+    },
+    {
+      "country": "US",
+      "phone": "911",
+      "title": {
+        "en": "Emergency services in the United States",
+        "ru": "Экстренные службы США",
+        "tj": "Хадамоти фаврӣ дар ИМА"
+      },
+      "source": "https://www.usa.gov/report-crime"
+    }
+  ]
+}

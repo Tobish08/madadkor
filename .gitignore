@@ -1,0 +1,47 @@
+# Expo / React Native
+client/node_modules/
+client/.expo/
+client/dist/
+client/android/
+client/ios/
+client/.env
+client/.env.*
+!client/.env.example
+
+# Android/Gradle leftovers from the original prototype
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+
+# Signing material
+*.jks
+*.keystore
+
+# Keep local project material out of the web repository.
+/.agents/
+/.web-check/
+/outputs/
+/app/
+/gradle/
+/gradle.properties
+/gradlew
+/gradlew.bat
+/*.gradle.kts
+/supabase/
+/manifest.json
+/structure
+/REMAINING_TASKS.md
+/client/NEXT_TASKS.md
+/client/PROJECT_GUIDE.md
+/client/RUNNING_AND_STRUCTURE.md
+/client/WORK_PROGRESS.md
+/client/.claude/
+*.log
+*.apk
+*.aab
+*.ipa
+*.pem
+*.p12

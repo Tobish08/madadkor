@@ -1,0 +1,14 @@
+import {useEffect,useState} from 'react';
+import {Modal,ScrollView,Text,View} from 'react-native';
+import {supabase} from '../../../shared/lib/supabase';
+import {useColors} from '../../../shared/lib/theme';
+import {IconButton,Skeleton} from '../../../shared/ui/Feedback';
+import {MotionPress} from '../../../shared/ui/NativeMotion';
+import type {Lang} from '../../../shared/lib/data';
+export default function Notifications({userId,language,onOpen}:{userId?:string;language:Lang;onOpen:(id:string)=>void}){
+ const C=useColors(),[open,setOpen]=useState(false),[rows,setRows]=useState<{id:string;sender:string;body:string;media_type:string|null}[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[revision,refresh]=useState(0);
+ const title={en:'Notifications',ru:'Уведомления',tj:'Огоҳиҳо'}[language];
+ useEffect(()=>{if(!userId||!supabase)return;let active=true,timer:ReturnType<typeof setTimeout>;const db=supabase;async function load(){try{const r=await db.from('madadkor_direct_messages').select('id,sender,body,media_type').eq('recipient',userId!).is('read_at',null).order('created_at',{ascending:false}).limit(100);if(r.error)throw r.error;if(active){setRows(r.data||[]);setError('')}}catch{if(active)setError('Could not load notifications.')}finally{if(active){setLoading(false);timer=setTimeout(load,10000)}}}void load();return()=>{active=false;clearTimeout(timer)}},[userId,revision]);
+ if(!userId)return null;
+ return <><View><IconButton icon="bell-outline" label={title} onPress={()=>setOpen(true)}/>{rows.length>0&&<View pointerEvents="none" style={{position:'absolute',right:4,top:3,width:8,height:8,borderRadius:4,backgroundColor:C.violet}}/>}</View><Modal visible={open} transparent animationType="fade" onRequestClose={()=>setOpen(false)}><View style={{flex:1,backgroundColor:'#00000066',justifyContent:'center',padding:20}}><View style={{backgroundColor:C.white,borderRadius:22,padding:20,maxHeight:'80%',width:'100%',maxWidth:500,alignSelf:'center',gap:14}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><Text style={{flex:1,fontSize:22,color:C.ink}}>{title}</Text><IconButton icon="reload" label="Refresh notifications" onPress={()=>refresh(v=>v+1)}/><IconButton icon="close" label="Close notifications" onPress={()=>setOpen(false)}/></View>{!!error&&<Text style={{color:C.danger}}>{error}</Text>}{loading?<Skeleton/>:<ScrollView contentContainerStyle={{gap:10}}>{!rows.length&&<Text style={{color:C.muted}}>{language==='ru'?'Новых сообщений нет':language==='tj'?'Паёми нав нест':'No unread messages'}</Text>}{rows.map(row=><MotionPress key={row.id} onPress={()=>{setOpen(false);onOpen(row.sender)}} style={{padding:16,borderRadius:14,backgroundColor:C.paper}}><Text numberOfLines={2} style={{color:C.ink,fontSize:15}}>{row.body||row.media_type}</Text></MotionPress>)}</ScrollView>}</View></View></Modal></>;
+}
