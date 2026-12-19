@@ -2,6 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {IconButton,Skeleton,Thinking} from '../../../shared/ui/Feedback';
 import MediaPreview from '../../../shared/ui/MediaPreview';
 import {chooseMedia,uploadMedia,removeMedia,type Attachment} from '../../../shared/api/media';
+import {prepareBrowserVoice} from '../../../shared/api/voiceRecording';
 import {useAudioRecorder,RecordingPresets,requestRecordingPermissionsAsync,setAudioModeAsync} from 'expo-audio';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Image, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,6 +24,11 @@ export default function People({userId,displayName,language,onLogin,initialEdit=
  const [attachment,setAttachment]=useState<Attachment|null>(null);
  const [typing,setTyping]=useState(false),[recording,setRecording]=useState(false),[recordBusy,setRecordBusy]=useState(false);
  const recorder=useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+ const recordingLock=useRef(false);
+ useEffect(()=>{
+  const uri=attachment?.uri;
+  return ()=>{if(Platform.OS==='web'&&uri?.startsWith('blob:'))URL.revokeObjectURL(uri)};
+ },[attachment?.uri]);
  const lastTyping=useRef(0);
  const [mode,setMode]=useState<Mode>(initialEdit?'edit':'inbox');const [me,setMe]=useState<Member|null>(null);
  const [form,setForm]=useState({display_name:displayName||'',handle:'',bio:'',country:'',skills:'',avatar_path:null as string|null});
@@ -74,7 +80,45 @@ export default function People({userId,displayName,language,onLogin,initialEdit=
  useEffect(()=>()=>{if(userId&&peer)void database().from('madadkor_typing').delete().eq('sender',userId).eq('recipient',peer.id).then(()=>{})},[userId,peer,mode]);
  function changeDraft(text:string){setDraft(text);if(!peer||!userId||!me||blocked)return;if(!text.trim()){void database().from('madadkor_typing').delete().eq('sender',userId).eq('recipient',peer.id).then(()=>{});return}if(Date.now()-lastTyping.current>2000){lastTyping.current=Date.now();void database().from('madadkor_typing').upsert({sender:userId,recipient:peer.id}).then(()=>{})}}
  async function attach(){try{const media=await chooseMedia();if(media)setAttachment(media)}catch(e){setError((e as Error).message)}}
- async function record(){if(recordBusy)return;setRecordBusy(true);try{if(recording){await recorder.stop();setRecording(false);await setAudioModeAsync({allowsRecording:false});if(!recorder.uri)throw Error('Recording could not be saved.');const mime=Platform.OS==='web'?(await (await fetch(recorder.uri)).blob()).type||'audio/webm':'audio/mp4';setAttachment({uri:recorder.uri,type:'audio',mime});}else{const p=await requestRecordingPermissionsAsync();if(!p.granted)throw Error('Allow microphone access in device settings.');await setAudioModeAsync({allowsRecording:true,playsInSilentMode:true});await recorder.prepareToRecordAsync();recorder.record();setRecording(true)}}catch(e){setRecording(false);setError((e as Error).message)}finally{setRecordBusy(false)}}
+ async function record(){
+  if(recordingLock.current||sendLock.current)return;
+  recordingLock.current=true;
+  setRecordBusy(true);
+  setError('');
+  try{
+   if(recording){
+    await recorder.stop();
+    setRecording(false);
+    await setAudioModeAsync({allowsRecording:false,playsInSilentMode:true,shouldRouteThroughEarpiece:false});
+    const uri=recorder.uri;
+    if(!uri)throw Error('Recording could not be saved.');
+    if(Platform.OS==='web'){
+     try{
+      const voice=await prepareBrowserVoice(uri);
+      setAttachment({uri:URL.createObjectURL(voice),type:'audio',mime:voice.type});
+     }finally{
+      URL.revokeObjectURL(uri);
+     }
+    }else{
+     setAttachment({uri,type:'audio',mime:'audio/mp4'});
+    }
+   }else{
+    const permission=await requestRecordingPermissionsAsync();
+    if(!permission.granted)throw Error('Allow microphone access in device settings.');
+    await setAudioModeAsync({allowsRecording:true,playsInSilentMode:true});
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    setRecording(true);
+   }
+  }catch(error){
+   setRecording(false);
+   await setAudioModeAsync({allowsRecording:false,playsInSilentMode:true,shouldRouteThroughEarpiece:false}).catch(()=>{});
+   setError(error instanceof Error?error.message:'Could not record this message. Try again.');
+  }finally{
+   recordingLock.current=false;
+   setRecordBusy(false);
+  }
+ }
  useEffect(()=>{if(!initialPeer)return;let active=true;memberById(initialPeer).then(p=>{if(active&&p){setPeer(p);setMode('chat')}}).catch(e=>setError(e.message));return()=>{active=false}},[initialPeer]);
  function go(next:Mode){if(recording||recordBusy||sendLock.current)return;setRemoval(null);setRemovalError('');if(next==='edit'&&!initialEdit){onProfile?.();return;}setAttachment(null);setTyping(false);setMode(next);setError('');setNotice('');setLimit(100);setConfirmBlock(false)}
  function open(person:Member,chat=true){followLatest.current=true;setPeer(person);setMessages([]);setDraft('');setBlocked(false);setOwnBlock(false);go(chat?'chat':'profile')}
@@ -205,7 +249,7 @@ export default function People({userId,displayName,language,onLogin,initialEdit=
      </View>;
    })}</ScrollView>
    {typing&&<Thinking label={language==='ru'?'Печатает':language==='tj'?'Менависад':'Typing'}/>}
-   {attachment&&<View style={{gap:8}}><MediaPreview uri={attachment.uri} type={attachment.type}/><IconButton icon="close" label="Remove attachment" onPress={()=>setAttachment(null)}/></View>}
+   {attachment&&<View style={{gap:8}}>{!recording&&!recordBusy&&<MediaPreview uri={attachment.uri} type={attachment.type}/>}<IconButton icon="close" label="Remove attachment" disabled={busy||recording||recordBusy} onPress={()=>setAttachment(null)}/></View>}
    {recording&&<Thinking label={language==='ru'?'Запись — нажмите стоп':language==='tj'?'Сабт — истро пахш кунед':'Recording — tap stop'}/>}
    {!!error&&<Text accessibilityRole="alert" style={{color:C.danger}}>{error}</Text>}
    {!!notice&&<Text accessibilityRole="status" style={{color:C.green}}>{notice}</Text>}
@@ -221,7 +265,7 @@ export default function People({userId,displayName,language,onLogin,initialEdit=
    {blocked?<Text style={{color:C.danger,paddingVertical:10}}>{words[26]}</Text>:!me?
      <Button style={s.pill} onPress={()=>go('edit')}><Text style={s.name}>{words[9]}</Text></Button>:
      <View nativeID="direct-composer" style={{flexDirection:'row',alignItems:'flex-end',gap:3,paddingVertical:4,borderTopWidth:1,borderColor:C.line}}>
-       <IconButton bare icon="plus" label="Attach photo or video" disabled={busy||recording} onPress={attach}/>
+       <IconButton bare icon="plus" label="Attach photo or video" disabled={busy||recording||recordBusy} onPress={attach}/>
        <Input variant="composer" accessibilityLabel={words[5]} placeholder={words[5]+'…'} multiline value={draft} maxLength={3000} editable={!busy} onChangeText={changeDraft} style={{flex:1,minWidth:0,maxHeight:104}}/>
        <IconButton bare icon={recording?'stop':'microphone-outline'} label={recording?'Stop recording':'Record audio'} disabled={busy||recordBusy} onPress={record}/>
        <Button accessibilityRole="button" accessibilityLabel={words[7]} disabled={busy||!!removal||recording||recordBusy||(!draft.trim()&&!attachment)} onPress={send}
