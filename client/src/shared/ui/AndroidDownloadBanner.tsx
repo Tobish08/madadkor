@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
+import {downloadAndroid} from '../lib/androidDownload';
 import type {Lang} from '../lib/data';
 import {useColors} from '../lib/theme';
 
@@ -24,7 +25,7 @@ export default function AndroidDownloadBanner({language}:{language:Lang}) {
           <MaterialCommunityIcons name="android" size={21} color={colors.bannerAccent}/>
           <Text style={[styles.title,{color:colors.bannerInk}]}>{labels.title}</Text>
         </View>
-        <Pressable accessibilityRole="link" onPress={()=>window.location.assign('/downloads/madadkor.apk')}
+        <Pressable accessibilityRole="link" onPress={downloadAndroid}
           style={[styles.download,{backgroundColor:colors.bannerAccent}]}>
           <Text style={styles.downloadText}>{labels.download}</Text>
         </Pressable>

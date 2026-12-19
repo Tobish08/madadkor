@@ -20,8 +20,11 @@ import { getFunctionErrorMessage } from '../../../shared/lib/functionError';
 import { loadPlan, savePlan, type MigrationProfile } from '../../../entities/migration-plan';
 import Community from '../../../widgets/social';
 import JobSearchScreen from '../../../features/job-search';
+import DownloadsPage from '../../downloads';
 
-type Tab = 'plan'|'jobs'|'check'|'ask'|'sos'|'community';
+const sidebarTabs = ['plan', 'jobs', 'check', 'ask', 'community', 'sos', 'downloads'] as const;
+type Tab = typeof sidebarTabs[number];
+const downloadLabels = {en:'Downloads',ru:'Загрузки',tj:'Боргириҳо'};
 type Props = { language: Lang; onLanguage: (lang:Lang)=>void; onSignOut:()=>void; onAccountDeleted:()=>void; guest: boolean; userId?:string; displayName?:string };
 
 
@@ -96,16 +99,16 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
     {key:'settings',icon:'cog-outline',label:settingsLabel},
   ];
   const nav=(sidePanel:boolean)=><View nativeID={sidePanel?'sidebar-content':undefined} style={[styles.nav,sidePanel&&styles.navWide,sidePanel&&desktop.sidebar]}>
-    {sidePanel&&<View nativeID="sidebar-selection" pointerEvents="none" style={[desktop.sidebarSelection,{opacity:settingsOpen||accountOpen?0:1,transform:[{translateY:['plan','jobs','check','ask','community','sos'].indexOf(tab)*60}]}]}/>}
+    {sidePanel&&<View nativeID="sidebar-selection" pointerEvents="none" style={[desktop.sidebarSelection,{opacity:settingsOpen||accountOpen?0:1,transform:[{translateY:sidebarTabs.indexOf(tab)*60}]}]}/>}
     {sidePanel&&<Text style={[desktop.sidebarSection, {fontFamily:'PlusJakartaSans_700Bold',fontSize:10,letterSpacing:1.2,paddingHorizontal:12}]}>{workspaceLabel}</Text>}
     {([
-    ['plan','map-marker-path',value('plan',t)],['jobs','briefcase-search-outline',t==='ru'?'Вакансии':t==='en'?'Jobs':'Кор'],['check','shield-search',value('check',t)],['ask','message-text-outline',value('ask',t)],['community','forum-outline',t==='ru'?'Лента':t==='en'?'Feed':'Навор'],['sos','phone-alert-outline',value('sos',t)]
+    ['plan','map-marker-path',value('plan',t)],['jobs','briefcase-search-outline',t==='ru'?'Вакансии':t==='en'?'Jobs':'Кор'],['check','shield-search',value('check',t)],['ask','message-text-outline',value('ask',t)],['community','forum-outline',t==='ru'?'Лента':t==='en'?'Feed':'Навор'],['sos','phone-alert-outline',value('sos',t)],['downloads','package-variant-closed',downloadLabels[t]]
   ] as [Tab,any,string][]).map(([key,icon,label])=>{
     const selected=tab===key;
     const active=selected&&!settingsOpen&&!accountOpen;
     return <TouchableOpacity nativeID={sidePanel?'sidebar-item-'+key:undefined} key={key} accessibilityRole="tab" accessibilityState={{selected:active}} onPress={()=>navigateTab(key)} style={[sidePanel?styles.navItemWide:styles.navItem,!sidePanel&&active&&styles.navActive]}>
       <MaterialCommunityIcons name={icon} size={sidePanel?19:20} color={sidePanel?(active?C.violet:C.muted):active?C.violet:C.muted}/>
-      <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.navText,sidePanel&&desktop.sidebarItemText,active&&!sidePanel&&styles.navTextActive,active&&sidePanel&&desktop.sidebarItemTextActive]}>{sidePanel?label:({en:{plan:'Plan',jobs:'Jobs',check:'Check',ask:'AI',community:'Chat',sos:'SOS'},ru:{plan:'План',jobs:'Работа',check:'Проверка',ask:'AI',community:'Чат',sos:'SOS'},tj:{plan:'Нақша',jobs:'Кор',check:'Санҷиш',ask:'AI',community:'Чат',sos:'SOS'}}[t][key])}</Text>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.navText,sidePanel&&desktop.sidebarItemText,active&&!sidePanel&&styles.navTextActive,active&&sidePanel&&desktop.sidebarItemTextActive]}>{label}</Text>
       {sidePanel&&<View nativeID={'sidebar-dot-'+key} style={[styles.navDot,{backgroundColor:C.violet,opacity:active?1:0,transform:[{scale:active?1:.4}]}]}/>
       }
     </TouchableOpacity>
@@ -129,7 +132,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
            <TouchableOpacity accessibilityRole="button" onPress={()=>setEditPublic(false)}><Text style={styles.changeLinkText}>← {profileLabel}</Text></TouchableOpacity>
            <People initialEdit language={t} displayName={displayName} userId={userId} onLogin={onSignOut} renderPosts={id=><ProfilePosts language={t} displayName={displayName} userId={userId} profileOwner={id} onLogin={onSignOut}/>}/>
          </> : <AccountPanel onPublicProfile={()=>openProfile(true)} language={t} displayName={displayName} onDone={()=>setAccountOpen(false)} onSignOut={onSignOut}/>}
-       </View>:<>
+       </View>:tab==='downloads'?<DownloadsPage language={t}/>:<>
         <View style={[styles.pageHead,hero.panel,wide&&hero.desktop,tab==='community'&&hero.community]}>
           <View style={[hero.icon,tab==='community'&&hero.communityIcon]}>
             <MaterialCommunityIcons
@@ -155,14 +158,14 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
        </>}</MotionView>
       </ScrollView>}
     </View>
-    {!wide&&<GlassNavigation selected={compactNav&&(moreOpen||settingsOpen||accountOpen||tab==='check'||tab==='community')?'more':settingsOpen?'settings':accountOpen?'profile':tab}
+    {!wide&&<GlassNavigation selected={compactNav&&(moreOpen||settingsOpen||accountOpen||tab==='check'||tab==='community'||tab==='downloads')?'more':settingsOpen?'settings':accountOpen?'profile':tab}
       onSelect={key=>key==='settings'?openSettings():key==='profile'?openProfile():key==='more'?(setAccountOpen(false),setSettingsOpen(false),setMoreOpen(true)):navigateTab(key as Tab)}
       inFlow={aiOpen||!wide} tabs={dockTabs}/>}
 
   </View>
 }
 
-function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'community'|'profile'|'settings')=>void}){
+function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'community'|'profile'|'settings'|'downloads')=>void}){
  const C=useColors();
  const styles=useScreenStyles();
  const words={
@@ -170,9 +173,11 @@ function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'co
   ru:{title:'Другие разделы',intro:'Остальные возможности Madadkor.',check:'Проверьте вакансию на признаки обмана.',community:'Общайтесь с другими работниками и делитесь опытом.',profile:'Откройте аккаунт и публичный профиль.',settings:'Измените язык, оформление и настройки аккаунта.'},
   tj:{title:'Бахшҳои дигар',intro:'Имкониятҳои дигари Madadkor.',check:'Эълони корро барои нишонаҳои қаллобӣ санҷед.',community:'Бо коргарони дигар муошират кунед ва таҷриба мубодила намоед.',profile:'Ҳисоб ва профили ҷамъиятии худро бинед.',settings:'Забон, намуди барнома ва танзимоти ҳисобро идора кунед.'},
  }[language];
+ const downloadsDescription={en:'Get the Android app and see upcoming platforms.',ru:'Скачайте приложение для Android и узнайте о других платформах.',tj:'Барномаро барои Android боргирӣ кунед ва платформаҳои дигарро бинед.'}[language];
  const options=[
   {key:'check' as const,label:value('check',language),description:words.check,icon:'shield-search' as const},
   {key:'community' as const,label:{en:'Chat',ru:'Чат',tj:'Чат'}[language],description:words.community,icon:'forum-outline' as const},
+  {key:'downloads' as const,label:downloadLabels[language],description:downloadsDescription,icon:'package-variant-closed' as const},
   {key:'profile' as const,label:{en:'Profile',ru:'Профиль',tj:'Профил'}[language],description:words.profile,icon:'account-circle-outline' as const},
   {key:'settings' as const,label:{en:'Settings',ru:'Настройки',tj:'Танзимот'}[language],description:words.settings,icon:'cog-outline' as const},
  ];

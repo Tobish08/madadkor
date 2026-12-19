@@ -77,6 +77,7 @@ export default function WebMotion(){
    #sidebar-item-ask {--item-delay:75ms;}
    #sidebar-item-community {--item-delay:100ms;}
    #sidebar-item-sos {--item-delay:125ms;}
+   #sidebar-item-downloads {--item-delay:150ms;}
    #root #sidebar-collapsed [id^="sidebar-item-"],
    #root #drawer-closed [id^="sidebar-item-"] {
     transform:translateX(-14px);opacity:0;transition-delay:0ms;
