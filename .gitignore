@@ -4,9 +4,10 @@ client/.expo/
 client/dist/
 client/android/
 client/ios/
-client/.env
-client/.env.*
-!client/.env.example
+# Local environment files at any depth
+.env
+.env.*
+!.env.example
 
 # Android/Gradle leftovers from the original prototype
 .gradle/

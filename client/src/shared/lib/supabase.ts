@@ -3,13 +3,21 @@ import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
-const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? '';
-export const isSupabaseConfigured = Boolean(url && publishableKey);
+// The hosted web build can use this public project configuration on a clean checkout.
+const webConfig = {
+  url: "https://pjlnvsnzbkykpvhmtlye.supabase.co",
+  publishableKey: "sb_publishable_Ki4Xqrqwlxo1MChbfgsDuA_12P4roKX",
+};
+const envUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+const envKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+const config = envUrl && envKey
+  ? {url:envUrl,publishableKey:envKey}
+  : Platform.OS === 'web' ? webConfig : undefined;
+export const isSupabaseConfigured = Boolean(config);
 // Capture the callback before Supabase consumes the one-time code.
 export const initialWebAuthUrl = Platform.OS === 'web' ? window.location.href : null;
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(url, publishableKey, {
+export const supabase: SupabaseClient | null = config
+  ? createClient(config.url, config.publishableKey, {
       auth: {
         storage: Platform.OS === 'web' ? undefined : AsyncStorage,
         autoRefreshToken: true,

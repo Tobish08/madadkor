@@ -12,14 +12,11 @@ The shared Expo app is in [`client/`](client/). It builds for web and Android fr
 
 ## Configure Supabase
 
-1. Copy `client/.env.example` to `client/.env.local`, then fill in your Supabase project URL and **publishable** key. Never put a service-role key or Groq key in `EXPO_PUBLIC_*` variables.
-2. The `madadkor_profiles_and_plans` migration has been applied to the selected project. It adds the Madadkor plan table and language field while retaining the project's existing profile columns.
-3. In Supabase Auth, enable email sign-up and Google/GitHub providers. Add `madadkor://auth/callback` and the web URL (for local preview, `http://localhost:5173/**`) to the redirect allow list.
-4. In the GitHub OAuth App settings, set the callback URL to `https://pjlnvsnzbkykpvhmtlye.supabase.co/auth/v1/callback`. The GitHub client ID/secret belong in Supabase Auth provider settings; the app requests `read:user user:email`.
-5. The authenticated `migration-assistant` Edge Function is deployed. Add `GROQ_API_KEY` as a Supabase Edge Function secret to enable worldwide destination matching, live job search, photo analysis, and multilingual voice transcription. The Groq key stays on the server. Replies use the device's text-to-speech voices. Add it in Supabase Dashboard → Edge Functions → Secrets; do not put it in app environment variables.
-6. Restart Expo after changing environment variables.
+The web build includes the Madadkor project URL and a browser publishable key. To use a different project, set both `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in your hosting provider’s build environment, then redeploy. For local overrides and Android builds, copy `client/.env.example` to `client/.env.local` and fill in both values.
 
-AI requests require the `GROQ_API_KEY` Edge Function secret. Account creation, saving plans, and community posts use Supabase directly. Google/GitHub provider credentials must also be added in Supabase Auth settings before those live integrations work. Do not ask users to upload passport or identity documents.
+In Supabase Auth URL Configuration, add the deployed site's root URL with a trailing slash and the same URL with `?auth=recovery` to Redirect URLs. Keep any existing local and Android callback entries. On a dedicated project, set Site URL to the primary hosted origin. Users should request a fresh confirmation or reset email after the change.
+
+Keep the service-role key and Groq key in Supabase. The `migration-assistant` Edge Function reads its Groq key from Edge Function secrets.
 
 ## Run
 
