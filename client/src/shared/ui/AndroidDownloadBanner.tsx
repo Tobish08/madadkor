@@ -1,10 +1,9 @@
 import {useState} from 'react';
-import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import type {Lang} from '../lib/data';
 import {useColors} from '../lib/theme';
 
-const dismissedKey = 'madadkor-android-download-dismissed';
 const copy = {
   en:{title:'Madadkor for Android',download:'Download APK',close:'Dismiss Android download banner'},
   ru:{title:'Madadkor для Android',download:'Скачать APK',close:'Закрыть приглашение скачать приложение'},
@@ -13,17 +12,10 @@ const copy = {
 
 export default function AndroidDownloadBanner({language}:{language:Lang}) {
   const colors = useColors();
-  const [visible,setVisible] = useState(()=>{
-    if(Platform.OS!=='web')return false;
-    try {return sessionStorage.getItem(dismissedKey)!=='1';} catch {return true;}
-  });
+  const [visible,setVisible] = useState(true);
   if(!visible)return null;
 
   const labels=copy[language];
-  function dismiss(){
-    setVisible(false);
-    try {sessionStorage.setItem(dismissedKey,'1');} catch {}
-  }
 
   return (
     <View style={[styles.banner,{backgroundColor:colors.banner,borderColor:colors.bannerEdge}]}>
@@ -37,7 +29,7 @@ export default function AndroidDownloadBanner({language}:{language:Lang}) {
           <Text style={styles.downloadText}>{labels.download}</Text>
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={labels.close} onPress={dismiss} style={styles.close}>
+      <Pressable accessibilityRole="button" accessibilityLabel={labels.close} onPress={()=>setVisible(false)} style={styles.close}>
         <MaterialCommunityIcons name="close" size={20} color={colors.bannerInk}/>
       </Pressable>
     </View>
