@@ -24,3 +24,6 @@ ios/
 coverage/
 .web-check/
 outputs/
+
+# Official Android download served by the website
+!/public/downloads/madadkor.apk

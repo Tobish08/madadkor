@@ -46,3 +46,6 @@ local.properties
 *.ipa
 *.pem
 *.p12
+
+# Official Android download served by the website
+!/client/public/downloads/madadkor.apk
