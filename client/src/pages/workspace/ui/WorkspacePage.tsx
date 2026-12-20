@@ -11,7 +11,8 @@ import AccountPanel from '../../../features/account';
 import Assistant from '../../../features/assistant';
 import { useScreenStyles } from '../../../shared/lib/screenStyles';
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, BackHandler, ImageBackground, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useColors } from '../../../shared/lib/theme';
 import { DATA, type Lang, value } from '../../../shared/lib/data';
@@ -86,6 +87,14 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const socialOpen = tab==='community'||tab==='chats';
   const aiOpen = !moreOpen && !settingsOpen && !accountOpen && (tab==='ask'||tab==='check');
   const moreLabel = {en:'More',ru:'Ещё',tj:'Бештар'}[t];
+  const pageHeading = tab==='plan'
+    ? {en:'Plan a move',ru:'План переезда',tj:'Нақшаи кӯчидан'}[t]
+    : tab==='jobs'
+      ? {en:'Jobs',ru:'Вакансии',tj:'Ҷойҳои корӣ'}[t]
+      : socialOpen
+        ? wide ? (tab==='chats'?chatLabels:postLabels)[t] : {en:'Community',ru:'Сообщество',tj:'Ҷомеа'}[t]
+        : value('sosTitle',t);
+  const journeyLine = {en:'PLAN  ·  VERIFY  ·  GET SUPPORT',ru:'ПЛАН  ·  ПРОВЕРКА  ·  ПОМОЩЬ',tj:'НАҚША  ·  САНҶИШ  ·  ЁРӢ'}[t];
   const dockTabs:GlassTab[] = [
     {key:'plan',icon:'map-marker-path',label:{en:'Plan',ru:'План',tj:'Нақша'}[t]},
     {key:'jobs',icon:'briefcase-search-outline',label:{en:'Jobs',ru:'Работа',tj:'Кор'}[t]},
@@ -140,18 +149,18 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
            <People initialEdit language={t} displayName={displayName} userId={userId} onLogin={onSignOut} renderPosts={id=><ProfilePosts language={t} displayName={displayName} userId={userId} profileOwner={id} onLogin={onSignOut}/>}/>
          </> : <AccountPanel onPublicProfile={()=>openProfile(true)} language={t} displayName={displayName} onDone={()=>setAccountOpen(false)} onSignOut={onSignOut}/>}
        </View>:tab==='downloads'?<DownloadsPage language={t}/>:<>
-        <View style={hero.panel}>
-          <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,wide&&hero.desktopTitle]}>
-            {tab==='plan'
-              ? {en:'Plan a move',ru:'План переезда',tj:'Нақшаи кӯчидан'}[t]
-              : tab==='jobs'
-                ? {en:'Jobs',ru:'Вакансии',tj:'Ҷойҳои корӣ'}[t]
-                : socialOpen
-                  ? wide ? (tab==='chats'?chatLabels:postLabels)[t] : {en:'Community',ru:'Сообщество',tj:'Ҷомеа'}[t]
-                  : value('sosTitle',t)}
-          </Text>
-          {tab==='plan'&&<Text style={[styles.pageSub,hero.subtitle]}>{value('plannerIntro',t)}</Text>}
-        </View>
+        {tab==='plan'
+          ? <ImageBackground source={require('../../../../assets/madadkor-landscape.png')} resizeMode="cover"
+              imageStyle={hero.planImage} style={[hero.panel,hero.planPanel]}>
+              <LinearGradient pointerEvents="none" colors={['rgba(13,22,29,0.05)','rgba(13,22,29,0.28)','rgba(13,22,29,0.72)']}
+                locations={[0,.52,1]} start={{x:.5,y:0}} end={{x:.5,y:1}} style={StyleSheet.absoluteFill}/>
+              <Text style={hero.planKicker}>{journeyLine}</Text>
+              <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,hero.planTitle,wide&&hero.desktopTitle]}>{pageHeading}</Text>
+              <Text style={[styles.pageSub,hero.subtitle,hero.planSubtitle]}>{value('plannerIntro',t)}</Text>
+            </ImageBackground>
+          : <View style={hero.panel}>
+              <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,wide&&hero.desktopTitle]}>{pageHeading}</Text>
+            </View>}
         {toast!==''&&<TouchableOpacity nativeID="app-notice" onPress={()=>setToast('')} style={[styles.toast,toastError&&styles.toastError]}><Text style={[styles.toastText,toastError&&styles.toastTextError]}>{toast}　×</Text></TouchableOpacity>}
         {tab==='plan'&&<Planner language={t} onSave={save} profile={profile} onProfile={setProfile} onRecommend={recommend} discovery={discovery} busy={recommending}/>}
         {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} profile={profile} result={discovery} onSearch={recommend} onLogin={onSignOut} busy={recommending}/>}
@@ -267,6 +276,11 @@ const make_hero = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   title: { color:C.ink,marginTop:0,fontSize:26,lineHeight:34,letterSpacing:-.5 },
   desktopTitle: { fontSize:32,lineHeight:42 },
   subtitle: { color:C.inkSoft,marginTop:0,fontSize:15,lineHeight:22 },
+  planPanel: { width:'100%',alignSelf:'stretch',height:255,borderRadius:24,overflow:'hidden',justifyContent:'flex-end',padding:22,backgroundColor:C.banner,marginBottom:18 },
+  planImage: { borderRadius:24 },
+  planKicker: { color:'#E1C18D',fontFamily:'PlusJakartaSans_700Bold',fontSize:10,letterSpacing:1.55,marginBottom:7 },
+  planTitle: { color:'#F4F2E9',fontSize:35,lineHeight:43,letterSpacing:-.65,marginTop:0 },
+  planSubtitle: { color:'#E3E8E1',fontSize:15,lineHeight:22,maxWidth:560,marginTop:5 },
 });
 
 const make_desktop = (C: ReturnType<typeof useColors>) => StyleSheet.create({

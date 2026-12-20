@@ -21,11 +21,11 @@ const glass = {
     lensEdge: '#7f9bd078',
   },
   dark: {
-    surface: '#202b40bc',
-    edge: '#b8d0ff5e',
-    sheen: ['#a9c6ff4d', '#34476814', '#6c91d447'] as const,
-    lens: ['#c0d5ff61', '#819fec4f', '#647fca3d'] as const,
-    lensEdge: '#c2d5ff78',
+    surface: '#172621e8',
+    edge: '#cbd8c260',
+    sheen: ['#e1c18d42', '#30453a18', '#78937d40'] as const,
+    lens: ['#dbe5d55e', '#97b59b4f', '#6d927b3d'] as const,
+    lensEdge: '#d3dfc87d',
   },
 };
 
