@@ -8,7 +8,8 @@ const copy = {
   en: {
     difficulty: 'Difficulty of moving and applying',
     levels: ['Straightforward', 'Manageable', 'Moderate', 'Difficult', 'Very difficult'],
-    unknown: 'Difficulty could not be estimated',
+    unknown: 'No rating yet',
+    refresh: 'Run a new search from Plan with your citizenship and country of residence to get a rating.',
     caution: 'AI estimate of effort. Confirm your eligibility with the immigration authority.',
     guide: 'Visa and work application guide',
     source: 'Open source',
@@ -18,7 +19,8 @@ const copy = {
   ru: {
     difficulty: 'Сложность переезда и подачи документов',
     levels: ['Низкая', 'Умеренная', 'Средняя', 'Высокая', 'Очень высокая'],
-    unknown: 'Не удалось оценить сложность',
+    unknown: 'Оценки пока нет',
+    refresh: 'Укажите гражданство и страну проживания в разделе «План» и запустите поиск заново.',
     caution: 'Оценка сложности от ИИ. Уточните своё право на подачу в миграционной службе.',
     guide: 'Как оформить визу и устроиться на работу',
     source: 'Открыть источник',
@@ -28,7 +30,8 @@ const copy = {
   tj: {
     difficulty: 'Душвории кӯчидан ва пешниҳоди ариза',
     levels: ['Осон', 'Каме душвор', 'Миёна', 'Душвор', 'Хеле душвор'],
-    unknown: 'Дараҷаи душвориро муайян карда натавонистем',
+    unknown: 'Ҳанӯз арзёбӣ нест',
+    refresh: 'Дар бахши «Нақша» шаҳрвандӣ ва кишвари зистро ворид кунед ва аз нав ҷустуҷӯ кунед.',
     caution: 'Ин арзёбии сунъии душворист. Шартҳои мувофиқатро аз мақомоти муҳоҷират пурсед.',
     guide: 'Роҳнамо барои гирифтани раводид ва кор',
     source: 'Кушодани манбаъ',
@@ -44,26 +47,32 @@ type GuideItem = { topic: Topic; text: string; url: string };
 export function DifficultyRating({ language, assessment }: { language: Lang; assessment: Assessment }) {
   const colors = useColors();
   const words = copy[language];
-  const rating = assessment.difficulty;
+  const { difficulty, difficulty_reason: reason } = assessment;
+  const rating = typeof difficulty === 'number' && Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5
+    ? difficulty
+    : null;
 
-  if (rating === undefined) return null;
-  const valid = typeof rating === 'number' && Number.isInteger(rating) && rating >= 1 && rating <= 5;
   return (
     <View style={[styles.rating, { backgroundColor: colors.paper, borderColor: colors.line }]}>
       <Text style={[styles.heading, { color: colors.ink }]}>{words.difficulty}</Text>
-      {valid ? (
-        <View style={styles.ratingRow}>
-          <View aria-hidden style={styles.stars}>
-            {[1, 2, 3, 4, 5].map(star => (
-              <MaterialCommunityIcons key={star} name={star <= rating ? 'star' : 'star-outline'}
-                size={21} color={star <= rating ? colors.warningInk : colors.muted}/>
-            ))}
-          </View>
-          <Text style={[styles.heading, { color: colors.ink }]}>{rating}/5 · {words.levels[rating - 1]}</Text>
+      <View style={styles.ratingRow}>
+        <View aria-hidden style={styles.stars}>
+          {[1, 2, 3, 4, 5].map(star => {
+            const filled = rating !== null && star <= rating;
+            return (
+              <MaterialCommunityIcons key={star} name={filled ? 'star' : 'star-outline'}
+                size={24} color={filled ? colors.warningInk : colors.muted}/>
+            );
+          })}
         </View>
-      ) : <Text style={[styles.heading, { color: colors.ink }]}>{words.unknown}</Text>}
-      {!!assessment.difficulty_reason && <Text style={[styles.body, { color: colors.inkSoft }]}>{assessment.difficulty_reason}</Text>}
-      {valid && <Text style={[styles.caption, { color: colors.muted }]}>{words.caution}</Text>}
+        <Text style={[styles.heading, { color: colors.ink }]}>
+          {rating === null ? words.unknown : `${rating}/5 · ${words.levels[rating - 1]}`}
+        </Text>
+      </View>
+      {!!reason && <Text style={[styles.body, { color: colors.inkSoft }]}>{reason}</Text>}
+      <Text style={[styles.caption, { color: colors.muted }]}>
+        {rating === null ? words.refresh : words.caution}
+      </Text>
     </View>
   );
 }

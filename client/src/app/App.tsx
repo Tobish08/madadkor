@@ -1,6 +1,5 @@
 import {MotionView} from '../shared/ui/NativeMotion';
 import AppBoundary from '../shared/ui/AppBoundary';
-import AndroidDownloadBanner from '../shared/ui/AndroidDownloadBanner';
 import LaunchScreen from '../shared/ui/LaunchScreen';
 import WebMotion from '../shared/ui/WebMotion';
 import { PreferencesProvider, usePreferences } from '../shared/model/preferences';
@@ -90,7 +89,6 @@ function AppContent() {
  const ready=(fontsLoaded||Boolean(fontError))&&!initializing;
  return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:C.paper}}>
   <WebMotion/><StatusBar style={preferences.theme==='dark'?'light':'dark'}/>
-  {ready&&!recovery&&Platform.OS==='web'&&<AndroidDownloadBanner language={language}/>}
   {ready&&!!error&&<Text accessibilityRole="alert" onPress={()=>setError('')} style={{color:C.danger,padding:12}}>{error} ×</Text>}
   {ready&&<MotionView key={recovery?'recovery':session?'workspace':guest?'guest':'welcome'} style={{flex:1,minHeight:0}}>
   {recovery&&session?<View style={{flex:1,justifyContent:'center',padding:20}}><AccountPanel language={language} recovery onDone={()=>setRecovery(false)} onSignOut={leave}/></View>
