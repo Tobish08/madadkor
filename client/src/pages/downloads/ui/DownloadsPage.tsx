@@ -6,9 +6,14 @@ import type { Lang } from '../../../shared/lib/data';
 import { useColors } from '../../../shared/lib/theme';
 import { MotionPress } from '../../../shared/ui/NativeMotion';
 
+export const getAppLabels = {
+  en: 'Get the app',
+  ru: 'Скачать приложение',
+  tj: 'Барномаро гиред',
+} satisfies Record<Lang, string>;
+
 const copy = {
   en: {
-    title: 'Downloads',
     intro: 'Take Madadkor with you. Get the Android app below.',
     ready: 'Available now',
     download: 'Download APK',
@@ -17,7 +22,6 @@ const copy = {
     error: 'Could not open the download. Please try again.',
   },
   ru: {
-    title: 'Загрузки',
     intro: 'Возьмите Madadkor с собой. Скачайте приложение для Android.',
     ready: 'Уже доступно',
     download: 'Скачать APK',
@@ -26,7 +30,6 @@ const copy = {
     error: 'Не удалось открыть загрузку. Попробуйте ещё раз.',
   },
   tj: {
-    title: 'Боргириҳо',
     intro: 'Madadkor-ро ҳамроҳи худ гиред. Барномаро барои Android боргирӣ кунед.',
     ready: 'Дастрас аст',
     download: 'Боргирии APK',
@@ -66,7 +69,7 @@ export default function DownloadsPage({ language }: { language: Lang }) {
           <MaterialCommunityIcons name="compass-rose" size={90} color={C.bannerAccent} />
         </View>
         <View style={styles.heroCopy}>
-          <Text role="heading" aria-level={1} style={[styles.title, { color: C.bannerInk }]}>{labels.title}</Text>
+          <Text role="heading" aria-level={1} style={[styles.title, { color: C.bannerInk }]}>{getAppLabels[language]}</Text>
           <Text style={[styles.body, { color: C.bannerMuted }]}>{labels.intro}</Text>
         </View>
       </View>

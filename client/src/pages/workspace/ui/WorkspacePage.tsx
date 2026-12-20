@@ -18,13 +18,14 @@ import { DATA, type Lang, value } from '../../../shared/lib/data';
 import { supabase } from '../../../shared/lib/supabase';
 import { getFunctionErrorMessage } from '../../../shared/lib/functionError';
 import { loadPlan, savePlan, type MigrationProfile } from '../../../entities/migration-plan';
-import Community from '../../../widgets/social';
+import SocialHub from '../../../widgets/social';
 import JobSearchScreen from '../../../features/job-search';
-import DownloadsPage from '../../downloads';
+import DownloadsPage, { getAppLabels } from '../../downloads';
 
-const sidebarTabs = ['plan', 'jobs', 'check', 'ask', 'community', 'sos', 'downloads'] as const;
+const sidebarTabs = ['plan', 'jobs', 'check', 'ask', 'community', 'chats', 'sos', 'downloads'] as const;
 type Tab = typeof sidebarTabs[number];
-const downloadLabels = {en:'Downloads',ru:'Загрузки',tj:'Боргириҳо'};
+const postLabels = {en:'Posts',ru:'Публикации',tj:'Навиштаҳо'};
+const chatLabels = {en:'Chats',ru:'Чаты',tj:'Суҳбатҳо'};
 type Props = { language: Lang; onLanguage: (lang:Lang)=>void; onSignOut:()=>void; onAccountDeleted:()=>void; guest: boolean; userId?:string; displayName?:string };
 
 
@@ -40,7 +41,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const [moreOpen,setMoreOpen]=useState(false);
   const [editPublic,setEditPublic]=useState(false);
   const [initialPeer,setInitialPeer]=useState<string>();
-  const openMessage=(id:string)=>{setInitialPeer(id);setMoreOpen(false);setAccountOpen(false);setSettingsOpen(false);setTab('community')};
+  const openMessage=(id:string)=>{setInitialPeer(id);setMoreOpen(false);setAccountOpen(false);setSettingsOpen(false);setTab('chats')};
   const [tab,setTab]=useState<Tab>('plan');
   const [discovery,setDiscovery]=useState<any|null>(null);
   const [toast,setToast]=useState('');
@@ -81,6 +82,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
     const result=await savePlan(userId,discovery?.destination?.name??'',t,profile,discovery);
     showToast(result.error?result.error:value('saved',t),Boolean(result.error));
   };
+  const socialOpen = tab==='community'||tab==='chats';
   const aiOpen = !moreOpen && !settingsOpen && !accountOpen && (tab==='ask'||tab==='check');
   const dockTabs:GlassTab[]=compactNav?[
     {key:'plan',icon:'map-marker-path',label:{en:'Plan',ru:'План',tj:'Нақша'}[t]},
@@ -102,11 +104,11 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
     {sidePanel&&<View nativeID="sidebar-selection" pointerEvents="none" style={[desktop.sidebarSelection,{opacity:settingsOpen||accountOpen?0:1,transform:[{translateY:sidebarTabs.indexOf(tab)*60}]}]}/>}
     {sidePanel&&<Text style={[desktop.sidebarSection, {fontFamily:'PlusJakartaSans_700Bold',fontSize:10,letterSpacing:1.2,paddingHorizontal:12}]}>{workspaceLabel}</Text>}
     {([
-    ['plan','map-marker-path',value('plan',t)],['jobs','briefcase-search-outline',t==='ru'?'Вакансии':t==='en'?'Jobs':'Кор'],['check','shield-search',value('check',t)],['ask','message-text-outline',value('ask',t)],['community','forum-outline',t==='ru'?'Лента':t==='en'?'Feed':'Навор'],['sos','phone-alert-outline',value('sos',t)],['downloads','package-variant-closed',downloadLabels[t]]
+    ['plan','map-marker-path',value('plan',t)],['jobs','briefcase-search-outline',t==='ru'?'Вакансии':t==='en'?'Jobs':'Кор'],['check','shield-search',value('check',t)],['ask','message-text-outline',value('ask',t)],['community','newspaper-variant-outline',postLabels[t]],['chats','forum-outline',chatLabels[t]],['sos','phone-alert-outline',value('sos',t)],['downloads','download-outline',getAppLabels[t]]
   ] as [Tab,any,string][]).map(([key,icon,label])=>{
     const selected=tab===key;
     const active=selected&&!settingsOpen&&!accountOpen;
-    return <TouchableOpacity nativeID={sidePanel?'sidebar-item-'+key:undefined} key={key} accessibilityRole="tab" accessibilityState={{selected:active}} onPress={()=>navigateTab(key)} style={[sidePanel?styles.navItemWide:styles.navItem,!sidePanel&&active&&styles.navActive]}>
+    return <TouchableOpacity nativeID={sidePanel?'sidebar-item-'+key:undefined} key={key} accessibilityRole="tab" accessibilityLabel={label} aria-selected={active} accessibilityState={{selected:active}} onPress={()=>navigateTab(key)} style={[sidePanel?styles.navItemWide:styles.navItem,!sidePanel&&active&&styles.navActive]}>
       <MaterialCommunityIcons name={icon} size={sidePanel?19:20} color={sidePanel?(active?C.violet:C.muted):active?C.violet:C.muted}/>
       <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.navText,sidePanel&&desktop.sidebarItemText,active&&!sidePanel&&styles.navTextActive,active&&sidePanel&&desktop.sidebarItemTextActive]}>{label}</Text>
       {sidePanel&&<View nativeID={'sidebar-dot-'+key} style={[styles.navDot,{backgroundColor:C.violet,opacity:active?1:0,transform:[{scale:active?1:.4}]}]}/>
@@ -124,7 +126,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   return <View style={styles.root}>
     {wide?<View style={[styles.desktopTop,desktop.header]}><View style={styles.brand}><TouchableOpacity accessibilityRole="button" accessibilityLabel={sidebarToggleLabel} accessibilityState={{expanded:!sidebarCollapsed}} onPress={()=>setSidebarCollapsed(v=>!v)} style={{padding:8}}><MaterialCommunityIcons name="menu" size={25} color={C.ink}/></TouchableOpacity><Logo/><View style={styles.topline}/><Text style={[styles.routeTag,desktop.routeTag]}>{value('brandLine',t)}</Text></View><View style={styles.headerRight}><Notifications userId={userId} language={t} onOpen={openMessage}/><ThemeSwitch/><Text style={[styles.syncLabel,desktop.memberBadge]}>{guest?(t==='ru'?'ГОСТЕВОЙ РЕЖИМ':t==='en'?'GUEST MODE':'МЕҲМОНИ'):displayName?.toUpperCase()||'MADADKOR MEMBER'}</Text></View></View>:<View style={styles.mobileTop}><View style={styles.brand}><Logo compact={width<400}/></View><View style={styles.headerRight}><Notifications userId={userId} language={t} onOpen={openMessage}/></View></View>}
     <View style={[styles.body,wide&&styles.bodyWide]}>
-      {wide&&<View nativeID={sidebarCollapsed?'sidebar-collapsed':'sidebar-expanded'} accessibilityElementsHidden={sidebarCollapsed} aria-hidden={sidebarCollapsed} style={{width:sidebarCollapsed?0:224,overflow:'hidden'}}>{!sidebarCollapsed&&nav(true)}</View>}
+      {wide&&<View nativeID={sidebarCollapsed?'sidebar-collapsed':'sidebar-expanded'} accessibilityElementsHidden={sidebarCollapsed} aria-hidden={sidebarCollapsed} style={{width:sidebarCollapsed?0:224,overflow:'hidden'}}>{!sidebarCollapsed&&<ScrollView style={desktop.sidebarScroll} contentContainerStyle={desktop.sidebarContent}>{nav(true)}</ScrollView>}</View>}
       {aiOpen ? <Assistant key={tab+userId} review={tab==='check'} language={t} userId={userId} onLogin={onSignOut}/> : <ScrollView style={styles.scroll} contentContainerStyle={[styles.page,wide&&styles.pageWide,wide&&desktop.page,{paddingBottom:wide?40:24}]} keyboardShouldPersistTaps="handled">
        <MotionView nativeID="workspace-page" key={settingsOpen?'settings':accountOpen?'account':moreOpen?'more':tab}>{moreOpen?<MoreScreen language={t} onSelect={key=>key==='profile'?openProfile():key==='settings'?openSettings():navigateTab(key)}/>:settingsOpen?<SettingsPanel language={t} onLanguage={onLanguage} userId={userId} onAccountDeleted={onAccountDeleted}/>:accountOpen?<View style={{gap:14,width:'100%',maxWidth:600,alignSelf:'center'}}>
          {guest ? <View style={styles.profileCard}><Text style={styles.sectionTitle}>{profileLabel}</Text><TouchableOpacity onPress={onSignOut} style={styles.recommendButton}><Text style={styles.recommendText}>{({en:'Sign in or create an account',ru:'Войти или создать аккаунт',tj:'Ворид шавед ё ҳисоб созед'})[t]}</Text></TouchableOpacity></View>
@@ -133,19 +135,19 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
            <People initialEdit language={t} displayName={displayName} userId={userId} onLogin={onSignOut} renderPosts={id=><ProfilePosts language={t} displayName={displayName} userId={userId} profileOwner={id} onLogin={onSignOut}/>}/>
          </> : <AccountPanel onPublicProfile={()=>openProfile(true)} language={t} displayName={displayName} onDone={()=>setAccountOpen(false)} onSignOut={onSignOut}/>}
        </View>:tab==='downloads'?<DownloadsPage language={t}/>:<>
-        <View style={[styles.pageHead,hero.panel,wide&&hero.desktop,tab==='community'&&hero.community]}>
-          <View style={[hero.icon,tab==='community'&&hero.communityIcon]}>
+        <View style={[styles.pageHead,hero.panel,wide&&hero.desktop,socialOpen&&hero.community]}>
+          <View style={[hero.icon,socialOpen&&hero.communityIcon]}>
             <MaterialCommunityIcons
-              name={tab==='plan'?'compass-outline':tab==='jobs'?'briefcase-search-outline':tab==='sos'?'phone-alert-outline':'forum-outline'}
+              name={tab==='plan'?'compass-outline':tab==='jobs'?'briefcase-search-outline':tab==='sos'?'phone-alert-outline':tab==='community'&&wide?'newspaper-variant-outline':'forum-outline'}
               size={wide?30:24}
-              color={tab==='community'?C.violet:C.bannerAccent}
+              color={socialOpen?C.violet:C.bannerAccent}
             />
           </View>
           <View style={{flex:1,minWidth:0}}>
-            <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,wide&&hero.desktopTitle,tab==='community'&&{color:C.ink}]}>
-              {tab==='plan'?value('greeting',t):tab==='jobs'?({ru:'Найдите работу',en:'Find work that fits',tj:'Ҷойи кори мувофиқ ёбед'}[t]):tab==='community'?({ru:'Опыт работников',en:'Worker community',tj:'Таҷрибаи коргарон'}[t]):value('sosTitle',t)}
+            <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,wide&&hero.desktopTitle,socialOpen&&{color:C.ink}]}>
+              {tab==='plan'?value('greeting',t):tab==='jobs'?({ru:'Найдите работу',en:'Find work that fits',tj:'Ҷойи кори мувофиқ ёбед'}[t]):socialOpen?(wide?(tab==='chats'?chatLabels[t]:postLabels[t]):({ru:'Опыт работников',en:'Worker community',tj:'Таҷрибаи коргарон'}[t])):value('sosTitle',t)}
             </Text>
-            {tab!=='community'&&<Text style={[styles.pageSub,hero.subtitle]}>
+            {!socialOpen&&<Text style={[styles.pageSub,hero.subtitle]}>
               {tab==='plan'?value('plannerIntro',t):tab==='jobs'?({ru:'Поиск актуальных вакансий по навыкам и стране.',en:'Current openings matched to your skills and destination.',tj:'Ҷустуҷӯи ҷойҳои холӣ аз рӯи малака ва кишвар.'}[t]):value('sosIntro',t)}
             </Text>}
           </View>
@@ -153,12 +155,12 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
         {toast!==''&&<TouchableOpacity nativeID="app-notice" onPress={()=>setToast('')} style={[styles.toast,toastError&&styles.toastError]}><Text style={[styles.toastText,toastError&&styles.toastTextError]}>{toast}　×</Text></TouchableOpacity>}
         {tab==='plan'&&<Planner language={t} onSave={save} profile={profile} onProfile={setProfile} onRecommend={recommend} discovery={discovery} busy={recommending}/>}
         {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} profile={profile} result={discovery} onSearch={recommend} busy={recommending}/>}
-        {tab==='community'&&<Community key={initialPeer||'community'} initialPeer={initialPeer} onProfile={()=>openProfile(true)} language={t} displayName={displayName} userId={userId} onLogin={onSignOut}/>}
+        {socialOpen&&<SocialHub key={initialPeer||tab} initialSection={tab==='chats'?'chats':'news'} showTabs={!wide} initialPeer={initialPeer} onProfile={()=>openProfile(true)} language={t} displayName={displayName} userId={userId} onLogin={onSignOut}/>}
         {tab==='sos'&&<Sos language={t}/>}
        </>}</MotionView>
       </ScrollView>}
     </View>
-    {!wide&&<GlassNavigation selected={compactNav&&(moreOpen||settingsOpen||accountOpen||tab==='check'||tab==='community'||tab==='downloads')?'more':settingsOpen?'settings':accountOpen?'profile':tab}
+    {!wide&&<GlassNavigation selected={compactNav&&(moreOpen||settingsOpen||accountOpen||tab==='check'||socialOpen||tab==='downloads')?'more':settingsOpen?'settings':accountOpen?'profile':tab}
       onSelect={key=>key==='settings'?openSettings():key==='profile'?openProfile():key==='more'?(setAccountOpen(false),setSettingsOpen(false),setMoreOpen(true)):navigateTab(key as Tab)}
       inFlow={aiOpen||!wide} tabs={dockTabs}/>}
 
@@ -177,7 +179,7 @@ function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'co
  const options=[
   {key:'check' as const,label:value('check',language),description:words.check,icon:'shield-search' as const},
   {key:'community' as const,label:{en:'Chat',ru:'Чат',tj:'Чат'}[language],description:words.community,icon:'forum-outline' as const},
-  {key:'downloads' as const,label:downloadLabels[language],description:downloadsDescription,icon:'package-variant-closed' as const},
+  {key:'downloads' as const,label:getAppLabels[language],description:downloadsDescription,icon:'download-outline' as const},
   {key:'profile' as const,label:{en:'Profile',ru:'Профиль',tj:'Профил'}[language],description:words.profile,icon:'account-circle-outline' as const},
   {key:'settings' as const,label:{en:'Settings',ru:'Настройки',tj:'Танзимот'}[language],description:words.settings,icon:'cog-outline' as const},
  ];
@@ -265,7 +267,9 @@ const make_hero = (C: ReturnType<typeof useColors>) => StyleSheet.create({
 });
 
 const make_desktop = (C: ReturnType<typeof useColors>) => StyleSheet.create({
-  sidebar: { width:224,minWidth:224,flexBasis:224,backgroundColor:C.white,borderRightColor:C.line,paddingTop:24 },
+  sidebarScroll: { flex:1 },
+  sidebarContent: { flexGrow:1 },
+  sidebar: { height:'auto',flexGrow:1,width:224,minWidth:224,flexBasis:224,backgroundColor:C.white,borderRightColor:C.line,paddingTop:24 },
   sidebarSelection: {
     position:'absolute',top:44,left:14,right:14,height:52,borderRadius:12,
     backgroundColor:C.violetLight,borderLeftWidth:3,borderLeftColor:C.violet,

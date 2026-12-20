@@ -1,1 +1,1 @@
-export { default } from './ui/DownloadsPage';
+export { default, getAppLabels } from './ui/DownloadsPage';
