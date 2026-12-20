@@ -49,7 +49,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const [toastError,setToastError]=useState(false);
   const [profile,setProfile]=useState<MigrationProfile>({education:'',skills:'',workType:'',languages:'',timeline:'',budget:'',citizenship:'',residence:''});
   const [recommending,setRecommending]=useState(false);
-  const {width}=useWindowDimensions(); const isAndroid=Platform.OS==='android'; const wide=!isAndroid&&width>=850; const compactNav=!wide; const t=language;
+  const {width}=useWindowDimensions(); const isAndroid=Platform.OS==='android'; const wide=!isAndroid&&width>=850; const t=language;
   useEffect(()=>{
     if(!isAndroid)return;
     const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{
@@ -85,22 +85,26 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   };
   const socialOpen = tab==='community'||tab==='chats';
   const aiOpen = !moreOpen && !settingsOpen && !accountOpen && (tab==='ask'||tab==='check');
-  const dockTabs:GlassTab[]=compactNav?[
+  const moreLabel = {en:'More',ru:'Ещё',tj:'Бештар'}[t];
+  const dockTabs:GlassTab[] = [
     {key:'plan',icon:'map-marker-path',label:{en:'Plan',ru:'План',tj:'Нақша'}[t]},
     {key:'jobs',icon:'briefcase-search-outline',label:{en:'Jobs',ru:'Работа',tj:'Кор'}[t]},
-    {key:'ask',icon:'message-text-outline',label:'AI'},
+    {key:'ask',icon:'message-text-outline',label:{en:'Ask AI',ru:'ИИ',tj:'Ёрдамчӣ'}[t]},
     {key:'sos',icon:'phone-alert-outline',label:'SOS'},
-    {key:'more',icon:'dots-horizontal',label:{en:'More',ru:'Ещё',tj:'Бештар'}[t]},
-  ]:[
-    {key:'plan',icon:'map-marker-path',label:{en:'Plan',ru:'План',tj:'Нақша'}[t]},
-    {key:'jobs',icon:'briefcase-search-outline',label:{en:'Jobs',ru:'Работа',tj:'Кор'}[t]},
-    {key:'check',icon:'shield-search',label:{en:'Check',ru:'Проверка',tj:'Санҷиш'}[t]},
-    {key:'ask',icon:'message-text-outline',label:'AI'},
-    {key:'community',icon:'forum-outline',label:{en:'Chat',ru:'Чат',tj:'Чат'}[t]},
-    {key:'sos',icon:'phone-alert-outline',label:'SOS'},
-    {key:'profile',icon:'account-circle-outline',label:profileLabel},
-    {key:'settings',icon:'cog-outline',label:settingsLabel},
+    {key:'more',icon:'dots-horizontal',label:moreLabel},
   ];
+  const dockSelection = moreOpen || settingsOpen || accountOpen || tab==='check' || socialOpen || tab==='downloads'
+    ? 'more'
+    : tab;
+  const selectDock = (key:string) => {
+    if (key !== 'more') {
+      navigateTab(key as Tab);
+      return;
+    }
+    setAccountOpen(false);
+    setSettingsOpen(false);
+    setMoreOpen(true);
+  };
   const nav=(sidePanel:boolean)=><View nativeID={sidePanel?'sidebar-content':undefined} style={[styles.nav,sidePanel&&styles.navWide,sidePanel&&desktop.sidebar]}>
     {sidePanel&&<View nativeID="sidebar-selection" pointerEvents="none" style={[desktop.sidebarSelection,{opacity:settingsOpen||accountOpen?0:1,transform:[{translateY:sidebarTabs.indexOf(tab)*60}]}]}/>}
     {sidePanel&&<Text style={[desktop.sidebarSection, {fontFamily:'PlusJakartaSans_700Bold',fontSize:10,letterSpacing:1.2,paddingHorizontal:12}]}>{workspaceLabel}</Text>}
@@ -136,34 +140,27 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
            <People initialEdit language={t} displayName={displayName} userId={userId} onLogin={onSignOut} renderPosts={id=><ProfilePosts language={t} displayName={displayName} userId={userId} profileOwner={id} onLogin={onSignOut}/>}/>
          </> : <AccountPanel onPublicProfile={()=>openProfile(true)} language={t} displayName={displayName} onDone={()=>setAccountOpen(false)} onSignOut={onSignOut}/>}
        </View>:tab==='downloads'?<DownloadsPage language={t}/>:<>
-        <View style={[styles.pageHead,hero.panel,wide&&hero.desktop,socialOpen&&hero.community]}>
-          <View style={[hero.icon,socialOpen&&hero.communityIcon]}>
-            <MaterialCommunityIcons
-              name={tab==='plan'?'compass-outline':tab==='jobs'?'briefcase-search-outline':tab==='sos'?'phone-alert-outline':tab==='community'&&wide?'newspaper-variant-outline':'forum-outline'}
-              size={wide?30:24}
-              color={socialOpen?C.violet:C.bannerAccent}
-            />
-          </View>
-          <View style={{flex:1,minWidth:0}}>
-            <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,wide&&hero.desktopTitle,socialOpen&&{color:C.ink}]}>
-              {tab==='plan'?value('greeting',t):tab==='jobs'?({ru:'Найдите работу',en:'Find work that fits',tj:'Ҷойи кори мувофиқ ёбед'}[t]):socialOpen?(wide?(tab==='chats'?chatLabels[t]:postLabels[t]):({ru:'Опыт работников',en:'Worker community',tj:'Таҷрибаи коргарон'}[t])):value('sosTitle',t)}
-            </Text>
-            {!socialOpen&&<Text style={[styles.pageSub,hero.subtitle]}>
-              {tab==='plan'?value('plannerIntro',t):tab==='jobs'?({ru:'Поиск актуальных вакансий по навыкам и стране.',en:'Current openings matched to your skills and destination.',tj:'Ҷустуҷӯи ҷойҳои холӣ аз рӯи малака ва кишвар.'}[t]):value('sosIntro',t)}
-            </Text>}
-          </View>
+        <View style={hero.panel}>
+          <Text role="heading" aria-level={1} style={[styles.pageTitle,hero.title,wide&&hero.desktopTitle]}>
+            {tab==='plan'
+              ? {en:'Plan a move',ru:'План переезда',tj:'Нақшаи кӯчидан'}[t]
+              : tab==='jobs'
+                ? {en:'Jobs',ru:'Вакансии',tj:'Ҷойҳои корӣ'}[t]
+                : socialOpen
+                  ? wide ? (tab==='chats'?chatLabels:postLabels)[t] : {en:'Community',ru:'Сообщество',tj:'Ҷомеа'}[t]
+                  : value('sosTitle',t)}
+          </Text>
+          {tab==='plan'&&<Text style={[styles.pageSub,hero.subtitle]}>{value('plannerIntro',t)}</Text>}
         </View>
         {toast!==''&&<TouchableOpacity nativeID="app-notice" onPress={()=>setToast('')} style={[styles.toast,toastError&&styles.toastError]}><Text style={[styles.toastText,toastError&&styles.toastTextError]}>{toast}　×</Text></TouchableOpacity>}
         {tab==='plan'&&<Planner language={t} onSave={save} profile={profile} onProfile={setProfile} onRecommend={recommend} discovery={discovery} busy={recommending}/>}
-        {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} profile={profile} result={discovery} onSearch={recommend} busy={recommending}/>}
+        {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} profile={profile} result={discovery} onSearch={recommend} onLogin={onSignOut} busy={recommending}/>}
         {socialOpen&&<SocialHub key={initialPeer||tab} initialSection={tab==='chats'?'chats':'news'} showTabs={!wide} initialPeer={initialPeer} onProfile={()=>openProfile(true)} language={t} displayName={displayName} userId={userId} onLogin={onSignOut}/>}
         {tab==='sos'&&<Sos language={t}/>}
        </>}</MotionView>
       </ScrollView>}
     </View>
-    {!wide&&<GlassNavigation selected={compactNav&&(moreOpen||settingsOpen||accountOpen||tab==='check'||socialOpen||tab==='downloads')?'more':settingsOpen?'settings':accountOpen?'profile':tab}
-      onSelect={key=>key==='settings'?openSettings():key==='profile'?openProfile():key==='more'?(setAccountOpen(false),setSettingsOpen(false),setMoreOpen(true)):navigateTab(key as Tab)}
-      inFlow={aiOpen||!wide} tabs={dockTabs}/>}
+    {!wide&&<GlassNavigation selected={dockSelection} onSelect={selectDock} tabs={dockTabs}/>}
 
   </View>
 }
@@ -172,27 +169,27 @@ function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'co
  const C=useColors();
  const styles=useScreenStyles();
  const words={
-  en:{title:'More tools',intro:'Explore the rest of Madadkor.',check:'Check a job offer for warning signs.',community:'Connect with other workers and share experiences.',profile:'View your account and public profile.',settings:'Manage language, appearance, and account settings.'},
-  ru:{title:'Другие разделы',intro:'Остальные возможности Madadkor.',check:'Проверьте вакансию на признаки обмана.',community:'Общайтесь с другими работниками и делитесь опытом.',profile:'Откройте аккаунт и публичный профиль.',settings:'Измените язык, оформление и настройки аккаунта.'},
-  tj:{title:'Бахшҳои дигар',intro:'Имкониятҳои дигари Madadkor.',check:'Эълони корро барои нишонаҳои қаллобӣ санҷед.',community:'Бо коргарони дигар муошират кунед ва таҷриба мубодила намоед.',profile:'Ҳисоб ва профили ҷамъиятии худро бинед.',settings:'Забон, намуди барнома ва танзимоти ҳисобро идора кунед.'},
+  en:{title:'More',check:'Spot warning signs in an offer.',community:'Read posts or message people.',profile:'View or edit your profile.',settings:'Change your language or theme.'},
+  ru:{title:'Ещё',check:'Проверьте предложение на признаки обмана.',community:'Читайте публикации и общайтесь.',profile:'Просмотрите или измените профиль.',settings:'Измените язык или тему.'},
+  tj:{title:'Бештар',check:'Пешниҳоди корро санҷед.',community:'Навиштаҳоро хонед ё паём фиристед.',profile:'Профили худро бинед ё тағйир диҳед.',settings:'Забон ё намуди барномаро тағйир диҳед.'},
  }[language];
- const downloadsDescription={en:'Get the Android app and see upcoming platforms.',ru:'Скачайте приложение для Android и узнайте о других платформах.',tj:'Барномаро барои Android боргирӣ кунед ва платформаҳои дигарро бинед.'}[language];
+ const downloadsDescription={en:'Get the Android app.',ru:'Скачайте приложение для Android.',tj:'Барномаро барои Android гиред.'}[language];
  const options=[
   {key:'check' as const,label:value('check',language),description:words.check,icon:'shield-search' as const},
-  {key:'community' as const,label:{en:'Chat',ru:'Чат',tj:'Чат'}[language],description:words.community,icon:'forum-outline' as const},
+  {key:'community' as const,label:{en:'Posts and chats',ru:'Публикации и чаты',tj:'Навиштаҳо ва суҳбатҳо'}[language],description:words.community,icon:'forum-outline' as const},
   {key:'downloads' as const,label:appsLabels[language],description:downloadsDescription,icon:'download-outline' as const},
   {key:'profile' as const,label:{en:'Profile',ru:'Профиль',tj:'Профил'}[language],description:words.profile,icon:'account-circle-outline' as const},
   {key:'settings' as const,label:{en:'Settings',ru:'Настройки',tj:'Танзимот'}[language],description:words.settings,icon:'cog-outline' as const},
  ];
- return <View style={{gap:18}}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:13}}>
-   <View style={{width:48,height:48,borderRadius:16,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center'}}><MaterialCommunityIcons name="view-grid-outline" size={23} color={C.violet}/></View>
-   <View style={{flex:1}}><Text style={[styles.pageTitle,{fontSize:25,lineHeight:32,marginTop:0}]}>{words.title}</Text><Text style={[styles.pageSub,{fontSize:14,lineHeight:20,marginTop:3}]}>{words.intro}</Text></View>
-  </View>
-  <View style={{gap:11}}>
-   {options.map(option=><TouchableOpacity key={option.key} accessibilityRole="button" onPress={()=>onSelect(option.key)} style={{flexDirection:'row',alignItems:'center',gap:13,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:19,padding:15}}>
-    <View style={{width:42,height:42,borderRadius:14,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center'}}><MaterialCommunityIcons name={option.icon} size={21} color={C.violet}/></View>
-    <View style={{flex:1,gap:3}}><Text style={{fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink}}>{option.label}</Text><Text style={{fontFamily:'PlusJakartaSans_400Regular',fontSize:13,lineHeight:19,color:C.muted}}>{option.description}</Text></View>
+ return <View style={{gap:14}}>
+  <Text role="heading" aria-level={1} style={[styles.pageTitle,{fontSize:26,lineHeight:34,marginTop:0}]}>{words.title}</Text>
+  <View style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:14,overflow:'hidden'}}>
+   {options.map((option,index)=><TouchableOpacity key={option.key} accessibilityRole="button" onPress={()=>onSelect(option.key)} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:64,padding:13,borderTopWidth:index?1:0,borderColor:C.line}}>
+    <MaterialCommunityIcons name={option.icon} size={22} color={C.violet}/>
+    <View style={{flex:1,minWidth:0,gap:3}}>
+      <Text style={{fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink}}>{option.label}</Text>
+      <Text style={{fontFamily:'PlusJakartaSans_400Regular',fontSize:14,lineHeight:20,color:C.muted}}>{option.description}</Text>
+    </View>
     <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted}/>
    </TouchableOpacity>)}
   </View>
@@ -202,42 +199,52 @@ function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'co
 function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:{language:Lang;onSave:()=>void;profile:MigrationProfile;onProfile:(p:MigrationProfile)=>void;onRecommend:()=>void;discovery:any|null;busy:boolean}){
  const C = useColors();
  const styles = useScreenStyles();
- const desktop = make_desktop(C);
 
  const {width}=useWindowDimensions();
  const words={
-  en:{kicker:'YOUR PROFILE',title:'Your work and travel profile',intro:'We’ll search destinations worldwide and check current job listings against your answers.',education:'Education and training',educationHint:'School, college, degree, or training',skills:'Skills and experience',skillsHint:'Cooking, driving, welding',work:'Work preference',workHint:'Seasonal, full-time, remote, or flexible',languages:'Languages and level',languagesHint:'Tajik fluent, Russian B1',timeline:'When could you travel?',timelineHint:'As soon as possible, in 2 months',budget:'Available budget (USD)',budgetHint:'Money for travel and settling',button:'Find my best destination and jobs',busy:'Searching current sources…',match:'AI DESTINATION MATCH',pay:'Estimated pay',cost:'Estimated starting cost',alternatives:'Other possible matches',source:'Open source',safety:'Check all job and visa details on official sources before making plans.',searching:'Searching current job listings and comparing your profile…',guideTitle:'A clearer route, one step at a time',guideSteps:['Share your goals','Compare your options','Review official sources']},
-  ru:{kicker:'ВАШ ПРОФИЛЬ',title:'Ваш профиль для поиска работы',intro:'Сравним направления по всему миру и проверим актуальные вакансии с учётом ваших ответов.',education:'Образование и обучение',educationHint:'Школа, колледж, диплом или курсы',skills:'Навыки и опыт',skillsHint:'Готовка, вождение, сварка',work:'Предпочтительный формат работы',workHint:'Сезонная, полная занятость, удалённо',languages:'Языки и уровень',languagesHint:'Таджикский свободно, русский B1',timeline:'Когда вы готовы ехать?',timelineHint:'Как можно скорее, через 2 месяца',budget:'Доступный бюджет (USD)',budgetHint:'На дорогу и первые расходы',button:'Подобрать страну и вакансии',busy:'Ищем актуальные источники…',match:'ПОДХОДЯЩЕЕ НАПРАВЛЕНИЕ',pay:'Оценка зарплаты',cost:'Примерные расходы на старте',alternatives:'Другие варианты',source:'Открыть источник',safety:'Перед поездкой проверьте вакансии и правила на официальных сайтах.',searching:'Ищем вакансии и сравниваем ваш профиль…',guideTitle:'Понятный маршрут — шаг за шагом',guideSteps:['Расскажите о целях','Сравните варианты','Проверьте официальные источники']},
-  tj:{kicker:'ПРОФИЛИ ШУМО',title:'Профили шумо барои ҷустуҷӯи кор',intro:'Мо кишварҳои ҷаҳонро муқоиса карда, эълонҳои ҷории корро аз рӯи ҷавобҳои шумо меҷӯем.',education:'Маълумот ва омӯзиш',educationHint:'Мактаб, коллеҷ, диплом ё курсҳо',skills:'Малака ва таҷриба',skillsHint:'Пухтупаз, ронандагӣ, кафшергарӣ',work:'Навъи кори дилхоҳ',workHint:'Мавсимӣ, доимӣ, фосилавӣ',languages:'Забонҳо ва сатҳ',languagesHint:'Тоҷикӣ озод, русӣ B1',timeline:'Кай сафар карда метавонед?',timelineHint:'Ҳарчи зудтар ё пас аз 2 моҳ',budget:'Буҷети дастрас (USD)',budgetHint:'Барои роҳкиро ва хароҷоти аввал',button:'Кишвар ва ҷойи кори мувофиқро ёбед',busy:'Манбаъҳои ҷориро меҷӯем…',match:'КИШВАРИ МУВОФИҚИ AI',pay:'Маоши тахминӣ',cost:'Хароҷоти тахминии оғоз',alternatives:'Интихобҳои дигар',source:'Дидани манбаъ',safety:'Пеш аз қарор маълумоти кор ва раводидро дар манбаъҳои расмӣ санҷед.',searching:'Эълонҳои корро меҷӯем ва профилро муқоиса мекунем…',guideTitle:'Роҳи равшан — қадам ба қадам',guideSteps:['Ҳадафҳоятонро нависед','Имконотро муқоиса кунед','Манбаъҳои расмиро санҷед']}
+  en:{education:'Education and training',educationHint:'School, college, degree, or training',skills:'Skills and experience',skillsHint:'Cooking, driving, welding',work:'Work preference',workHint:'Seasonal, full-time, remote, or flexible',languages:'Languages and level',languagesHint:'Tajik fluent, Russian B1',timeline:'When could you travel?',timelineHint:'As soon as possible, in 2 months',budget:'Available budget (USD)',budgetHint:'Money for travel and settling',button:'Find countries and jobs',busy:'Searching current sources…',match:'AI DESTINATION MATCH',pay:'Estimated pay',cost:'Estimated starting cost',alternatives:'Other possible matches',source:'Open source',safety:'Check all job and visa details on official sources before making plans.'},
+  ru:{education:'Образование и обучение',educationHint:'Школа, колледж, диплом или курсы',skills:'Навыки и опыт',skillsHint:'Готовка, вождение, сварка',work:'Предпочтительный формат работы',workHint:'Сезонная, полная занятость, удалённо',languages:'Языки и уровень',languagesHint:'Таджикский свободно, русский B1',timeline:'Когда вы готовы ехать?',timelineHint:'Как можно скорее, через 2 месяца',budget:'Доступный бюджет (USD)',budgetHint:'На дорогу и первые расходы',button:'Подобрать страну и вакансии',busy:'Ищем актуальные источники…',match:'ПОДХОДЯЩЕЕ НАПРАВЛЕНИЕ',pay:'Оценка зарплаты',cost:'Примерные расходы на старте',alternatives:'Другие варианты',source:'Открыть источник',safety:'Перед поездкой проверьте вакансии и правила на официальных сайтах.'},
+  tj:{education:'Маълумот ва омӯзиш',educationHint:'Мактаб, коллеҷ, диплом ё курсҳо',skills:'Малака ва таҷриба',skillsHint:'Пухтупаз, ронандагӣ, кафшергарӣ',work:'Навъи кори дилхоҳ',workHint:'Мавсимӣ, доимӣ, фосилавӣ',languages:'Забонҳо ва сатҳ',languagesHint:'Тоҷикӣ озод, русӣ B1',timeline:'Кай сафар карда метавонед?',timelineHint:'Ҳарчи зудтар ё пас аз 2 моҳ',budget:'Буҷети дастрас (USD)',budgetHint:'Барои роҳкиро ва хароҷоти аввал',button:'Кишвар ва ҷойи кори мувофиқро ёбед',busy:'Манбаъҳои ҷориро меҷӯем…',match:'КИШВАРИ МУВОФИҚИ AI',pay:'Маоши тахминӣ',cost:'Хароҷоти тахминии оғоз',alternatives:'Интихобҳои дигар',source:'Дидани манбаъ',safety:'Пеш аз қарор маълумоти кор ва раводидро дар манбаъҳои расмӣ санҷед.'}
  }[language];
  const routeFields = {
    en: ['Citizenship', 'Country of citizenship', 'Current residence', 'Country you live in'],
    ru: ['Гражданство', 'Страна гражданства', 'Место проживания', 'Страна, в которой вы живёте'],
    tj: ['Шаҳрвандӣ', 'Кишвари шаҳрвандӣ', 'Ҷойи зист', 'Кишваре, ки дар он зиндагӣ мекунед'],
  }[language];
- const fields:[keyof MigrationProfile,string,string][]=[['education',words.education,words.educationHint],['skills',words.skills,words.skillsHint],['workType',words.work,words.workHint],['languages',words.languages,words.languagesHint],['timeline',words.timeline,words.timelineHint],['budget',words.budget,words.budgetHint],['citizenship',routeFields[0],routeFields[1]],['residence',routeFields[2],routeFields[3]]];
+ const groups = {en:['Work and skills','Travel and budget'],ru:['Работа и навыки','Поездка и бюджет'],tj:['Кор ва малакаҳо','Сафар ва буҷа']}[language];
+ type ProfileField = [keyof MigrationProfile, string, string];
+ const workFields:ProfileField[] = [
+   ['education',words.education,words.educationHint],
+   ['skills',words.skills,words.skillsHint],
+   ['workType',words.work,words.workHint],
+   ['languages',words.languages,words.languagesHint],
+ ];
+ const travelFields:ProfileField[] = [
+   ['citizenship',routeFields[0],routeFields[1]],
+   ['residence',routeFields[2],routeFields[3]],
+   ['timeline',words.timeline,words.timelineHint],
+   ['budget',words.budget,words.budgetHint],
+ ];
  const destination=discovery?.destination;
- return <View style={[styles.planLayout,width>=1200&&desktop.plannerLayout]}>
-  <View style={[desktop.plannerMain,width>=1200&&desktop.plannerMainWide]}>
-  <View style={[styles.profileCard,width>=850&&desktop.profileCard]}>
-   <View style={styles.formHeading}><View style={styles.formHeadingIcon}><MaterialCommunityIcons name="compass-outline" size={22} color={C.violet}/></View><View style={{flex:1,gap:3}}>{width>=850&&<Text style={styles.cardKicker}>{words.kicker}</Text>}<Text style={[styles.sectionTitle,{marginTop:0}]}>{words.title}</Text>{width>=850&&<Text style={[styles.profileHint,{marginBottom:0}]}>{words.intro}</Text>}</View></View>
-
-   <View style={[styles.formGrid,{marginTop:20}]}>{fields.map(([key,label,placeholder])=><View key={key} style={[styles.formField,width>=720&&styles.formFieldHalf]}><View style={[styles.fieldLabelRow,{justifyContent:'flex-start',gap:9,marginBottom:8}]}><View style={{width:28,height:28,borderRadius:9,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center'}}><MaterialCommunityIcons name={({education:'school-outline',skills:'tools',workType:'briefcase-outline',languages:'translate',timeline:'calendar-clock-outline',budget:'wallet-outline',citizenship:'flag-outline',residence:'home-outline'} as const)[key]} size={16} color={C.violet}/></View><Text style={[styles.profileLabel,{marginBottom:0,fontSize:14}]}>{label}</Text></View><TextInput accessibilityLabel={label} keyboardType={key==='budget'?'numeric':'default'} value={profile[key]} onChangeText={v=>onProfile({...profile,[key]:v})} placeholder={placeholder} placeholderTextColor={C.muted} style={styles.profileInput}/></View>)}</View>
-   <TouchableOpacity onPress={onRecommend} disabled={busy} style={[styles.recommendButton,busy&&styles.recommendButtonBusy]}><MaterialCommunityIcons name={busy?'progress-clock':'star-four-points'} size={18} color={C.onAccent}/><Text style={styles.recommendText}>{busy?words.busy:words.button}</Text><MaterialCommunityIcons name="arrow-right" size={18} color={C.onAccent}/></TouchableOpacity>
-   <Text style={styles.formFootnote}><MaterialCommunityIcons name="lock-outline" size={13} color={C.muted}/>　{language==='ru'?'Не указывайте номер паспорта или другие документы.':language==='tj'?'Рақами шиноснома ё маълумоти ҳуҷҷатҳоро нанависед.':'Don’t enter passport numbers or identity documents.'}</Text>
+ return <View>
+  <View style={[styles.profileCard,{marginTop:0,gap:16}]}>
+   {[workFields,travelFields].map((fields,index)=><View key={groups[index]} style={{gap:8}}>
+    <Text role="heading" aria-level={2} style={[styles.sectionTitle,{marginTop:0}]}>{groups[index]}</Text>
+    <View style={styles.formGrid}>
+      {fields.map(([key,label,placeholder])=><View key={key} style={[styles.formField,width>=720&&styles.formFieldHalf]}>
+        <Text style={styles.profileLabel}>{label}</Text>
+        <TextInput accessibilityLabel={label} keyboardType={key==='budget'?'numeric':'default'}
+          value={profile[key]} onChangeText={v=>onProfile({...profile,[key]:v})}
+          placeholder={placeholder} placeholderTextColor={C.muted} style={styles.profileInput}/>
+      </View>)}
+    </View>
+   </View>)}
+   <TouchableOpacity accessibilityRole="button" onPress={onRecommend} disabled={busy} style={[styles.recommendButton,{marginTop:0},busy&&styles.recommendButtonBusy]}><Text style={styles.recommendText}>{busy?words.busy:words.button}</Text></TouchableOpacity>
+   <Text style={[styles.formFootnote,{marginTop:0}]}><MaterialCommunityIcons name="lock-outline" size={13} color={C.muted}/>　{language==='ru'?'Не указывайте номер паспорта или другие документы.':language==='tj'?'Рақами шиноснома ё маълумоти ҳуҷҷатҳоро нанависед.':'Don’t enter passport numbers or identity documents.'}</Text>
   </View>
-  {busy&&<View style={styles.profileCard}><Text style={styles.thinking}>{words.searching}</Text></View>}
+  {!busy&&!destination&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
   {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/>{destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}{destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}<VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{discovery.note||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
-  </View>
-  {width>=1200&&<View style={desktop.guideCard}>
-    <View style={desktop.guideIcon}><MaterialCommunityIcons name="map-marker-path" size={23} color={C.violet}/></View>
-    <Text style={desktop.guideTitle}>{words.guideTitle}</Text>
-    {words.guideSteps.map((step,index)=><View key={step} style={desktop.guideStep}>
-      <View style={desktop.guideNumber}><Text style={desktop.guideNumberText}>{index+1}</Text></View>
-      <Text style={desktop.guideText}>{step}</Text>
-    </View>)}
-    <View style={desktop.guideNote}><MaterialCommunityIcons name="shield-check-outline" size={17} color={C.violet}/><Text style={desktop.guideNoteText}>{words.safety}</Text></View>
-  </View>}
+
  </View>
 }
 
@@ -256,20 +263,10 @@ function Sos({language}:{language:Lang}){
 }
 
 const make_hero = (C: ReturnType<typeof useColors>) => StyleSheet.create({
-  panel: {
-    backgroundColor:C.banner,borderWidth:1,borderColor:C.bannerEdge,
-    borderRadius:20,padding:18,gap:12,alignItems:'flex-start',marginBottom:8,
-  },
-  desktop: { padding:28,gap:20,alignItems:'center' },
-  icon: {
-    width:42,height:42,borderRadius:12,backgroundColor:C.bannerEdge,
-    alignItems:'center',justifyContent:'center',flexShrink:0,
-  },
-  title: { color:C.bannerInk,marginTop:0,fontSize:24,lineHeight:32,letterSpacing:-.5 },
-  desktopTitle: { fontSize:34,lineHeight:44 },
-  subtitle: { color:C.bannerMuted,marginTop:6,fontSize:15,lineHeight:22 },
-  community: { backgroundColor:C.white,borderColor:C.line },
-  communityIcon: { backgroundColor:C.violetLight },
+  panel: { gap:4,marginBottom:14 },
+  title: { color:C.ink,marginTop:0,fontSize:26,lineHeight:34,letterSpacing:-.5 },
+  desktopTitle: { fontSize:32,lineHeight:42 },
+  subtitle: { color:C.inkSoft,marginTop:0,fontSize:15,lineHeight:22 },
 });
 
 const make_desktop = (C: ReturnType<typeof useColors>) => StyleSheet.create({
@@ -292,17 +289,4 @@ const make_desktop = (C: ReturnType<typeof useColors>) => StyleSheet.create({
     fontSize:10,letterSpacing:.6,maxWidth:160,
   },
   page: { maxWidth:1180,paddingHorizontal:32,paddingTop:28 },
-  profileCard: { padding:24 },
-  plannerLayout: { flexDirection:'row',alignItems:'flex-start',gap:16 },
-  plannerMain: { gap:12 },
-  plannerMainWide: { flex:1,minWidth:0 },
-  guideCard: { width:248,padding:20,borderRadius:18,backgroundColor:C.white,borderWidth:1,borderColor:C.line,gap:14,marginTop:14 },
-  guideIcon: { width:42,height:42,borderRadius:12,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center' },
-  guideTitle: { fontFamily:'PlusJakartaSans_700Bold',fontSize:18,lineHeight:25,color:C.ink },
-  guideStep: { flexDirection:'row',alignItems:'center',gap:10 },
-  guideNumber: { width:27,height:27,borderRadius:8,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center' },
-  guideNumberText: { fontFamily:'PlusJakartaSans_700Bold',fontSize:12,color:C.violet },
-  guideText: { flex:1,fontFamily:'PlusJakartaSans_600SemiBold',fontSize:13,lineHeight:18,color:C.inkSoft },
-  guideNote: { flexDirection:'row',alignItems:'flex-start',gap:8,borderTopWidth:1,borderColor:C.line,paddingTop:14 },
-  guideNoteText: { flex:1,fontFamily:'PlusJakartaSans_400Regular',fontSize:12,lineHeight:18,color:C.muted },
 });

@@ -12,26 +12,18 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
  const wide=width>=900;
  const {preferences,update}=usePreferences();
  const copy={
-  en:{title:'Settings',intro:'Make Madadkor work the way you prefer.',appearance:'Appearance',lightTheme:'Light theme',darkTheme:'Dark theme',language:'Language',voice:'AI voice',speed:'Reading speed',account:'Account',deleteHint:'Permanently remove your account and its data.'},
-  ru:{title:'Настройки',intro:'Настройте Madadkor под себя.',appearance:'Оформление',lightTheme:'Светлая тема',darkTheme:'Тёмная тема',language:'Язык',voice:'Голосовые ответы AI',speed:'Скорость чтения',account:'Аккаунт',deleteHint:'Безвозвратно удалить аккаунт и связанные с ним данные.'},
-  tj:{title:'Танзимот',intro:'Madadkor-ро мувофиқи хоҳиши худ танзим кунед.',appearance:'Намуди зоҳирӣ',lightTheme:'Намуди равшан',darkTheme:'Намуди торик',language:'Забон',voice:'Овози AI',speed:'Суръати хониш',account:'Ҳисоб',deleteHint:'Ҳисоб ва маълумоти онро пурра нест кунед.'}
+  en:{title:'Settings',appearance:'Appearance',lightTheme:'Light theme',darkTheme:'Dark theme',language:'Language',voice:'AI voice',speed:'Reading speed',account:'Account',deleteHint:'Permanently remove your account and its data.'},
+  ru:{title:'Настройки',appearance:'Оформление',lightTheme:'Светлая тема',darkTheme:'Тёмная тема',language:'Язык',voice:'Голосовые ответы AI',speed:'Скорость чтения',account:'Аккаунт',deleteHint:'Безвозвратно удалить аккаунт и связанные с ним данные.'},
+  tj:{title:'Танзимот',appearance:'Намуди зоҳирӣ',lightTheme:'Намуди равшан',darkTheme:'Намуди торик',language:'Забон',voice:'Овози AI',speed:'Суръати хониш',account:'Ҳисоб',deleteHint:'Ҳисоб ва маълумоти онро пурра нест кунед.'}
  }[language];
- const card={flexGrow:1,flexBasis:wide?'43%':'100%',minWidth:wide?280:undefined,padding:20,borderRadius:22,borderWidth:1,borderColor:C.line,backgroundColor:C.white,gap:16};
+ const card={flexGrow:1,flexBasis:wide?'43%':'100%',minWidth:wide?280:undefined,padding:16,borderRadius:14,borderWidth:1,borderColor:C.line,backgroundColor:C.white,gap:16};
  const option={minHeight:44,flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'center' as const,gap:8,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:C.line};
  const heading={fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink};
  const iconBox={width:34,height:34,borderRadius:12,backgroundColor:C.violetLight,alignItems:'center' as const,justifyContent:'center' as const};
  const selectedOption={backgroundColor:C.violetLight,borderColor:C.violet};
  const optionText={fontFamily:'PlusJakartaSans_600SemiBold',fontSize:14,color:C.ink};
  return <View style={{width:'100%',maxWidth:1000,alignSelf:'center',gap:18,padding:wide?6:0}}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:4}}>
-   <View style={{width:48,height:48,borderRadius:16,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center'}}>
-    <MaterialCommunityIcons name="tune-variant" size={24} color={C.violet}/>
-   </View>
-   <View style={{flex:1,gap:3}}>
-    <Text accessibilityRole="header" style={{fontFamily:'PlusJakartaSans_800ExtraBold',fontSize:27,color:C.ink}}>{copy.title}</Text>
-    <Text style={{fontFamily:'PlusJakartaSans_400Regular',fontSize:14,lineHeight:20,color:C.muted}}>{copy.intro}</Text>
-   </View>
-  </View>
+  <Text role="heading" aria-level={1} style={{fontFamily:'PlusJakartaSans_800ExtraBold',fontSize:27,color:C.ink}}>{copy.title}</Text>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
    <View style={card}>
     <View style={{flexDirection:'row',alignItems:'center',gap:11}}>
@@ -39,8 +31,9 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
      <Text style={heading}>{copy.appearance}</Text>
     </View>
     <View style={{flexDirection:'row',gap:10}}>
-     {(['light','dark'] as const).map(theme=><TouchableOpacity key={theme} accessibilityRole="button" accessibilityLabel={theme==='light'?copy.lightTheme:copy.darkTheme} accessibilityState={{selected:preferences.theme===theme}} onPress={()=>update({theme})} style={[option,{flex:1},preferences.theme===theme&&selectedOption]}>
+     {(['light','dark'] as const).map(theme=><TouchableOpacity key={theme} accessibilityRole="button" accessibilityLabel={theme==='light'?copy.lightTheme:copy.darkTheme} accessibilityState={{selected:preferences.theme===theme}} onPress={()=>update({theme})} style={[option,{flex:1,flexWrap:'wrap',paddingHorizontal:5},preferences.theme===theme&&selectedOption]}>
       <MaterialCommunityIcons name={theme==='light'?'white-balance-sunny':'weather-night'} size={18} color={preferences.theme===theme?C.violet:C.muted}/>
+      <Text style={[optionText,{textAlign:'center',flexShrink:1}]}>{theme==='light'?copy.lightTheme:copy.darkTheme}</Text>
      </TouchableOpacity>)}
     </View>
    </View>

@@ -14,7 +14,6 @@ export const appsLabels = {
 
 const copy = {
   en: {
-    intro: 'Take Madadkor with you. Get the Android app below.',
     ready: 'Available now',
     download: 'Download APK',
     upcoming: 'Other platforms',
@@ -22,7 +21,6 @@ const copy = {
     error: 'Could not open the download. Please try again.',
   },
   ru: {
-    intro: 'Возьмите Madadkor с собой. Скачайте приложение для Android.',
     ready: 'Уже доступно',
     download: 'Скачать APK',
     upcoming: 'Другие платформы',
@@ -30,7 +28,6 @@ const copy = {
     error: 'Не удалось открыть загрузку. Попробуйте ещё раз.',
   },
   tj: {
-    intro: 'Madadkor-ро ҳамроҳи худ гиред. Барномаро барои Android боргирӣ кунед.',
     ready: 'Дастрас аст',
     download: 'Боргирии APK',
     upcoming: 'Платформаҳои дигар',
@@ -63,16 +60,7 @@ export default function DownloadsPage({ language }: { language: Lang }) {
 
   return (
     <View style={styles.page}>
-      <View style={[styles.hero, { backgroundColor: C.banner, borderColor: C.bannerEdge }]}>
-        <View pointerEvents="none" aria-hidden style={[styles.orbit, { borderColor: C.bannerEdge }]} />
-        <View pointerEvents="none" aria-hidden style={[styles.innerOrbit, { borderColor: C.bannerEdge }]}>
-          <MaterialCommunityIcons name="compass-rose" size={90} color={C.bannerAccent} />
-        </View>
-        <View style={styles.heroCopy}>
-          <Text role="heading" aria-level={1} style={[styles.title, { color: C.bannerInk }]}>{appsLabels[language]}</Text>
-          <Text style={[styles.body, { color: C.bannerMuted }]}>{labels.intro}</Text>
-        </View>
-      </View>
+      <Text role="heading" aria-level={1} style={[styles.title, { color: C.ink }]}>{appsLabels[language]}</Text>
 
       <View style={[styles.feature, { backgroundColor: C.white, borderColor: C.line }]}>
         <View style={styles.featureInfo}>
@@ -118,10 +106,6 @@ export default function DownloadsPage({ language }: { language: Lang }) {
 
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 900, alignSelf: 'center', gap: 16 },
-  hero: { minHeight: 166, overflow: 'hidden', justifyContent: 'center', borderWidth: 1, borderRadius: 24, padding: 24 },
-  orbit: { position: 'absolute', right: -54, top: -52, width: 260, height: 260, borderRadius: 130, borderWidth: 1 },
-  innerOrbit: { position: 'absolute', right: -17, top: -15, width: 186, height: 186, borderRadius: 93, borderWidth: 1, alignItems: 'center', justifyContent: 'center', opacity: 0.25 },
-  heroCopy: { gap: 6, maxWidth: 470 },
   title: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 32, lineHeight: 42, letterSpacing: -1 },
   body: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 15, lineHeight: 23 },
   feature: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: 18, borderRadius: 20, borderWidth: 1 },

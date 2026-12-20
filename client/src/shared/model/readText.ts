@@ -11,6 +11,13 @@ function localBrowserVoice(language: string) {
  return window.speechSynthesis?.getVoices().find(voice => voice.localService && voice.lang.toLowerCase().split('-')[0] === lang);
 }
 
+export async function hasLocalReader(language: string) {
+ if (Platform.OS === 'web') return Boolean(localBrowserVoice(language));
+ const code = language.split('-')[0].toLowerCase();
+ const voices = await Speech.getAvailableVoicesAsync();
+ return voices.some(voice => voice.language.toLowerCase().split('-')[0] === code);
+}
+
 export function prepareReading(language?: string) {
  if (Platform.OS === 'web') {
   // Keep the audio context unlock inside the user gesture.
@@ -34,7 +41,7 @@ export function stopReading() {
  return Speech.stop();
 }
 
-export async function readText(text:string, language:string, rate:number, onError:(message:string)=>void, onState?:(playing:boolean)=>void) {
+export async function readText(text:string, language:string, rate:number, onError:(message:string)=>void, onState?:(playing:boolean)=>void, localOnly=false) {
  const stopped = stopReading();
  const current = playback;
  const active = () => current === playback;
@@ -93,7 +100,11 @@ export async function readText(text:string, language:string, rate:number, onErro
    }
   };
   const readWithoutSystemVoice = tajik ? readTajikModel : fallback;
-  if (!voice) { await readWithoutSystemVoice(); return; }
+  if (!voice) {
+   if (localOnly) fail('The selected reading voice is unavailable.');
+   else await readWithoutSystemVoice();
+   return;
+  }
   const next = () => {
    if (!active()) return;
    if (index >= chunks.length) { done(); return; }
@@ -103,8 +114,9 @@ export async function readText(text:string, language:string, rate:number, onErro
    utterance.voice = voice;
    utterance.onend = () => { index += 1; next(); };
    utterance.onerror = event => {
-    if (event.error !== 'interrupted' && event.error !== 'canceled') void readWithoutSystemVoice();
-    else done();
+    if (event.error === 'interrupted' || event.error === 'canceled') done();
+    else if (localOnly) fail('The selected reading voice is unavailable.');
+    else void readWithoutSystemVoice();
    };
    synth.speak(utterance);
   };

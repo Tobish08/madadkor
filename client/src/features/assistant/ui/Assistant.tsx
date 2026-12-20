@@ -4,7 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import TextInput from '../../../shared/ui/Input';
 import { MotionPress as TouchableOpacity, MotionView, useReducedMotion } from '../../../shared/ui/NativeMotion';
 import { usePreferences } from '../../../shared/model/preferences';
-import { prepareReading, readText, stopReading } from '../../../shared/model/readText';
+import { hasLocalReader, prepareReading, readText, stopReading } from '../../../shared/model/readText';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Animated, BackHandler, Easing, Image, Linking, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { File } from 'expo-file-system';
@@ -28,9 +28,12 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
  const drawerTranslate=drawerProgress.interpolate({inputRange:[0,1],outputRange:[-24,0]});
 
  type Message={role:'assistant'|'user';text:string};
- const [messages,setMessages]=useState<Message[]>([{role:'assistant',text:language==='ru'?'Спросите о работе за рубежом. Можно приложить фото объявления или записать вопрос. Не отправляйте паспортные данные.':language==='en'?'Ask about working abroad. Attach a job ad photo or record your question. Please do not share passport details.':'Дар бораи кори хориҷӣ пурсед. Метавонед акси эълон фиристед ё саволро сабт кунед. Маълумоти шиносномаро нафиристед.'}]);
+ const [messages,setMessages]=useState<Message[]>([]);
+ const [outgoing,setOutgoing]=useState<string|null>(null);
+ const [thinking,setThinking]=useState(false);
  const [question,setQuestionState]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [image,setImage]=useState<{base64:string;mime:string;uri:string;kind?:'video'}|null>(null);const [recording,setRecording]=useState(false);const recorder=useAudioRecorder(RecordingPresets.HIGH_QUALITY);const chatRef=useRef<ComponentRef<typeof ScrollView>>(null);
- useEffect(()=>{requestAnimationFrame(()=>chatRef.current?.scrollToEnd({animated:!(Platform.OS==='web'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}))},[messages,busy]);
+ useEffect(()=>{requestAnimationFrame(()=>chatRef.current?.scrollToEnd({animated:!(Platform.OS==='web'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}))},[messages,outgoing,thinking]);
+ const chatHint={en:'Ask about jobs, visas, or moving abroad.',ru:'Спросите о работе, визе или переезде.',tj:'Дар бораи кор, раводид ё кӯчидан пурсед.'}[language];
  const offerHint={en:'Paste the offer or attach a screenshot. Include the country, pay and any fees.',ru:'Вставьте описание или приложите скриншот. Укажите страну, зарплату и сборы.',tj:'Матни пешниҳод ё акси эълонро фиристед. Кишвар, музд ва пардохтҳоро нависед.'}[language];
  const words = {
    en: {history:'Saved conversations',newChat:review?'New review':'New chat',saved:'Saved privately to your account',login:'Sign in to continue',loading:'Loading history…',stop:'Stop speaking',recording:'Recording… tap stop when finished',photo:'Photo attached',send:'Send message',attach:'Attach photo',record:'Record voice',removePhoto:'Remove attached photo',empty:'Your saved conversations will appear here.'},
@@ -92,7 +95,26 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
  const {preferences}=usePreferences();
  const [isReading,setIsReading]=useState(false);
  const voiceLanguage={ru:'ru-RU',tj:'tg-TJ',en:'en-US'}[language];
- const speak=(text:string)=>{prepareReading();setError('');void readText(text,voiceLanguage,preferences.rate,setError,setIsReading)};
+ const localOnly=language!=='en';
+ const [availableVoice,setAvailableVoice]=useState<string|null>(null);
+ const canRead=!localOnly||availableVoice===voiceLanguage;
+ useEffect(()=>{
+   if(!localOnly)return;
+   let active=true;
+   const check=()=>{void hasLocalReader(voiceLanguage).then(available=>{
+     if(active)setAvailableVoice(available?voiceLanguage:null);
+   }).catch(()=>{if(active)setAvailableVoice(null);});};
+   check();
+   const synth=Platform.OS==='web'?window.speechSynthesis:undefined;
+   synth?.addEventListener('voiceschanged',check);
+   return ()=>{active=false;synth?.removeEventListener('voiceschanged',check);};
+ },[localOnly,voiceLanguage]);
+ const speak=(text:string)=>{
+   if(!canRead)return;
+   prepareReading();
+   setError('');
+   void readText(text,voiceLanguage,preferences.rate,setError,setIsReading,localOnly);
+ };
  const readLabel={en:'Read message aloud',ru:'Прочитать сообщение',tj:'Хондани паём'}[language];
  const starterQuestions={en:['What should I check before accepting a job?','How can I plan a move on a small budget?','Which documents should I prepare?'],ru:['Что проверить перед согласием на работу?','Как спланировать переезд с небольшим бюджетом?','Какие документы подготовить?'],tj:['Пеш аз қабули кор чиро бояд санҷам?','Бо буҷети кам сафарро чӣ гуна нақша гирам?','Кадом ҳуҷҷатҳоро омода кунам?']}[language];
  const [recordBusy,setRecordBusy] = useState(false);
@@ -285,8 +307,14 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
    const prompt=question.trim();
    if((!prompt&&!image)||sending.current||loadingHistory||recording||voiceOperation.current||recordBusy||preparing)return;
    if(!userId||!supabase){onLogin();return;}
-   prepareReading(voiceLanguage);
-   sending.current=true;setBusy(true);setError('');
+   const outgoingText=[prompt,image?(image.kind==='video'?'[Video frame attached]':'[Photo attached]'):''].filter(Boolean).join(' ');
+   sending.current=true;
+   setBusy(true);
+   setError('');
+   setOutgoing(outgoingText);
+   // Let the outgoing bubble paint before showing the thinking indicator.
+   await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+   setThinking(true);
    try{
      let currentId=chatId;
      if(!currentId){
@@ -297,7 +325,6 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
      }
      const signature=[currentId,prompt,image?.base64??''].join('|');
      if(pendingRequest.current?.signature!==signature)pendingRequest.current={signature,id:randomUUID()};
-     const outgoingText=[prompt,image?(image.kind==='video'?'[Video frame attached]':'[Photo attached]'):''].filter(Boolean).join(' ');
      const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{
        action:review?'review':'assistant',chat_id:currentId,request_id:pendingRequest.current.id,
        question:image?.kind==='video'?[prompt,'A still frame from the attached video is provided. Use only details visible in this frame.'].filter(Boolean).join('\n'):prompt,language,image_base64:image?.base64,image_mime:image?.mime
@@ -308,27 +335,26 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
      setMessages(prev=>[...prev,{role:'user',text:outgoingText},{role:'assistant',text:String(data.answer)}]);
      setQuestion('');setImage(null);setVoiceNotice(null);pendingRequest.current=null;
      if(data.save_error)setError(data.save_error);
-     speak(data.answer);
    }catch(error){setError(error instanceof Error?error.message:String((error as {message?:string})?.message||'Please try again.'));}
-   finally{sending.current=false;setBusy(false)}
+   finally{sending.current=false;setThinking(false);setOutgoing(null);setBusy(false)}
  };
  const title = review ? 'KorSanj AI' : 'Madadkor AI';
  const promptLabel = review ? ({en:'Job offer details',ru:'Условия вакансии',tj:'Шартҳои пешниҳод'})[language] : value('assistantPlaceholder',language);
  const transcript=(
   <ScrollView nativeID="ai-transcript" ref={chatRef} style={{flex:1,minHeight:0}} contentContainerStyle={[styles.chatContent,{width:'100%',maxWidth:860,alignSelf:'center',paddingHorizontal:14}]} keyboardShouldPersistTaps="handled">
     {loadingHistory&&<Skeleton rows={2}/>}
-    {review&&messages.length===0&&!loadingHistory&&<Text style={styles.profileHint}>{offerHint}</Text>}
+    {messages.length===0&&!outgoing&&!loadingHistory&&<Text style={styles.profileHint}>{review?offerHint:chatHint}</Text>}
     {!review&&!loadingHistory&&!busy&&!messages.some(message=>message.role==='user')&&starterQuestions.map(prompt=>(
       <TouchableOpacity key={prompt} accessibilityRole="button" onPress={()=>setQuestion(prompt)} style={extra.pill}>
         <MaterialCommunityIcons name="message-text-outline" size={18} color={C.violet}/>
         <Text style={[extra.link,{flex:1}]}>{prompt}</Text>
       </TouchableOpacity>
-    ))}{messages.map((m,i)=><MotionView nativeID={`message-${i}`} key={i} style={[styles.message,m.role==='user'?styles.messageUser:styles.messageAssistant]}>{m.role==='assistant'?<RevealReply text={review&&i===0?offerHint:m.text} animate={i===reveal}/>:<Text style={[styles.messageText,styles.messageTextUser]}>{m.text}</Text>}{m.role==='assistant'&&<TouchableOpacity accessibilityRole="button" accessibilityLabel={readLabel} disabled={recording||recordBusy} onPress={()=>speak(review&&i===0?offerHint:m.text)} style={{width:44,height:44,alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}><MaterialCommunityIcons name="volume-high" size={17} color={C.violet}/></TouchableOpacity>}</MotionView>)}{busy&&<Thinking label={language==='ru'?'Думаю':language==='en'?'Thinking':'Фикр мекунам'}/>}</ScrollView>);
+    ))}{messages.map((m,i)=><MotionView nativeID={`message-${i}`} key={i} style={[styles.message,m.role==='user'?styles.messageUser:styles.messageAssistant]}>{m.role==='assistant'?<RevealReply text={m.text} animate={i===reveal}/>:<Text style={[styles.messageText,styles.messageTextUser]}>{m.text}</Text>}{m.role==='assistant'&&canRead&&<TouchableOpacity accessibilityRole="button" accessibilityLabel={readLabel} disabled={recording||recordBusy} onPress={()=>speak(m.text)} style={{width:44,height:44,alignItems:'center',justifyContent:'center',alignSelf:'flex-start'}}><MaterialCommunityIcons name="volume-high" size={17} color={C.violet}/></TouchableOpacity>}</MotionView>)}{outgoing&&<View nativeID="ai-outgoing" style={[styles.message,styles.messageUser]}><Text style={[styles.messageText,styles.messageTextUser]}>{outgoing}</Text></View>}{thinking&&<Thinking label={language==='ru'?'Думаю':language==='en'?'Thinking':'Фикр мекунам'}/>}</ScrollView>);
  const composer=(<View nativeID="ai-composer" style={{paddingHorizontal:12,paddingTop:8,paddingBottom:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.white}}><View style={{width:'100%',maxWidth:860,minWidth:0,alignSelf:'center'}}>
   {image&&<View style={styles.attachment}><Image source={{uri:image.uri}} style={styles.attachmentImage}/><Text style={styles.attachmentText}>{image.kind==='video'?({en:'Video frame',ru:'Кадр видео',tj:'Кадри видео'}[language]):words.photo}</Text><IconButton bare icon="close" label={words.removePhoto} onPress={()=>setImage(null)}/></View>}
   {(recording||transcribing||voiceNotice)&&<Text accessibilityLiveRegion="polite" role="status" style={styles.profileHint}>{recording?words.recording:transcribing?voice.transcribing:voice.ready}</Text>}
   {error!==''&&<Text style={styles.aiError}>{error}</Text>}
-  <View style={[styles.questionBox,{width:'100%',minWidth:0}]}><IconButton bare icon="plus" label={review?words.attach:({en:'Add photo or video',ru:'Добавить фото или видео',tj:'Иловаи акс ё видео'}[language])} disabled={busy||preparing||recording} onPress={pickImage}/><TextInput variant="composer" accessibilityLabel={promptLabel} editable={!busy} value={question} onChangeText={text=>{setQuestion(text);setVoiceNotice(null)}} multiline={review} maxLength={3000} placeholder={review?offerHint:value('assistantPlaceholder',language)} placeholderTextColor="#929992" style={[styles.questionInput,review&&{maxHeight:104}]} onSubmitEditing={review?undefined:send} returnKeyType="send"/><TouchableOpacity accessibilityRole="button" accessibilityLabel={recording?voice.stop:words.record} disabled={busy||recordBusy||loadingHistory} onPress={recordVoice} style={[styles.mediaButton,recording&&{backgroundColor:C.apricotLight}]}><MaterialCommunityIcons name={recording?'stop':'microphone-outline'} size={18} color={recording?C.danger:C.violet}/></TouchableOpacity><TouchableOpacity accessibilityLabel={words.send} onPress={send} disabled={(!question.trim()&&!image)||busy||loadingHistory||recording||recordBusy||preparing} style={[styles.sendButton,(!question.trim()&&!image||busy)&&{opacity:.5}]}><MaterialCommunityIcons name="arrow-up" size={20} color={C.onAccent}/></TouchableOpacity></View>
+  <View style={[styles.questionBox,{width:'100%',minWidth:0}]}><IconButton bare icon="plus" label={review?words.attach:({en:'Add photo or video',ru:'Добавить фото или видео',tj:'Иловаи акс ё видео'}[language])} disabled={busy||preparing||recording} onPress={pickImage}/><TextInput variant="composer" accessibilityLabel={promptLabel} editable={!busy} value={question} onChangeText={text=>{setQuestion(text);setVoiceNotice(null)}} multiline={review} maxLength={3000} placeholder={review?offerHint:value('assistantPlaceholder',language)} placeholderTextColor="#929992" style={[styles.questionInput,review&&{maxHeight:104}]} onSubmitEditing={review?undefined:send} returnKeyType="send"/><TouchableOpacity accessibilityRole="button" accessibilityLabel={recording?voice.stop:words.record} disabled={busy||recordBusy||loadingHistory} onPress={recordVoice} style={[styles.mediaButton,recording&&{backgroundColor:C.apricotLight}]}><MaterialCommunityIcons name={recording?'stop':'microphone-outline'} size={18} color={recording?C.danger:C.violet}/></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel={words.send} onPress={send} disabled={(!question.trim()&&!image)||busy||loadingHistory||recording||recordBusy||preparing} style={[styles.sendButton,(!question.trim()&&!image||busy)&&{opacity:.5}]}><MaterialCommunityIcons name="arrow-up" size={20} color={C.onAccent}/></TouchableOpacity></View>
   {preparing&&<ActivityIndicator accessibilityLabel="Preparing attachment" color={C.violet}/>}
  </View></View>);
  return (
@@ -340,7 +366,7 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
          {...(Platform.OS==='web' ? {inert:historyMounted} : {})}
        >
          <View style={{flexDirection:'row',alignItems:'center',gap:8,padding:12,borderBottomWidth:1,borderColor:C.line}}>
-           <IconButton nativeID="ai-history-open" icon="menu" label="Conversation history" expanded={drawerOpen} disabled={!userId} onPress={openHistory}/>
+           <IconButton nativeID="ai-history-open" icon="menu" label={words.history} expanded={drawerOpen} disabled={!userId} onPress={openHistory}/>
            <Text numberOfLines={1} style={{flex:1,color:C.ink,fontSize:18,fontWeight:'700'}}>{title}</Text>
            {isReading&&<IconButton icon="stop-circle-outline" label={words.stop} onPress={()=>{void stopReading()}}/>}
            <IconButton icon="plus" label={words.newChat} disabled={!userId||busy||recording||recordBusy} onPress={()=>chooseChat(null)}/>

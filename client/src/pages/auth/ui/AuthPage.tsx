@@ -83,16 +83,9 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
   );
   const panel = (
     <View nativeID="auth-panel" style={[styles.formCard, wide && styles.formCardWide]}>
-      <View style={styles.modeSwitch}>
-        {(['login','signup'] as const).map(item=>(
-          <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{selected:mode===item}} style={[styles.modeItem,mode===item&&styles.modeItemActive]} onPress={()=>{setMode(item);setNotice('')}}>
-            <Text style={[styles.modeText,mode===item&&styles.modeTextActive]}>{value(item,t)}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <Text role="heading" aria-level={1} style={styles.formTitle}>{value(mode==='signup'?'welcome':'login',t)}</Text>
+      <Text role="heading" aria-level={1} style={styles.formTitle}>{value(mode,t)}</Text>
       <View style={styles.socialRow}>
-        <TouchableOpacity disabled={loading} onPress={()=>provider('google')} style={styles.socialButton}><Text style={styles.googleG}>G</Text><Text style={styles.socialText}>Google</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={()=>provider('google')} style={styles.socialButton}><Text aria-hidden style={styles.googleG}>G</Text><Text style={styles.socialText}>{({en:'Continue with Google',ru:'Войти через Google',tj:'Ворид шудан бо Google'})[t]}</Text></TouchableOpacity>
       </View>
       <View style={styles.dividerRow}><View style={styles.divider}/><Text style={styles.orText}>{value('or',t)}</Text><View style={styles.divider}/></View>
       <Field label={value('email',t)} value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
@@ -101,9 +94,11 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
         <Text style={styles.forgotText}>{resetting?resetCopy.sending:resetCopy.action}</Text>
       </TouchableOpacity>}
       {notice!==''&&<Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
-      <TouchableOpacity onPress={submit} disabled={loading||!isSupabaseConfigured} style={[styles.primaryButton,(!isSupabaseConfigured||loading)&&styles.disabledButton]}><Text style={styles.primaryText}>{loading?(language==='en'?'Please wait…':language==='ru'?'Подождите…':'Лутфан, интизор шавед…'):value('continue',t)} <Text style={styles.arrow}>→</Text></Text></TouchableOpacity>
-      {!isSupabaseConfigured&&<Text style={styles.configNote}>{language==='ru'?'Добавьте параметры проекта Supabase в client/.env.local, чтобы включить вход.':language==='en'?'Add your Supabase project settings to client/.env.local to enable sign-in.':'Барои фаъол кардани воридшавӣ, танзимоти Supabase-ро дар client/.env.local гузоред.'}</Text>}
-
+      <TouchableOpacity onPress={submit} disabled={loading||!isSupabaseConfigured} style={[styles.primaryButton,(!isSupabaseConfigured||loading)&&styles.disabledButton]}><Text style={styles.primaryText}>{loading?(language==='en'?'Please wait…':language==='ru'?'Подождите…':'Лутфан, интизор шавед…'):value(mode,t)}</Text></TouchableOpacity>
+      {!isSupabaseConfigured&&<Text style={styles.configNote}>{({en:'Sign-in is unavailable right now.',ru:'Вход сейчас недоступен.',tj:'Воридшавӣ ҳоло дастрас нест.'})[t]}</Text>}
+      <TouchableOpacity accessibilityRole="button" disabled={loading||resetting} style={styles.modeLink} onPress={()=>{setMode(mode==='login'?'signup':'login');setNotice('')}}>
+        <Text style={styles.modeText}>{value(mode==='login'?'signup':'login',t)}</Text>
+      </TouchableOpacity>
     </View>
   );
   return (
@@ -147,7 +142,7 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
   preferences:{flexDirection:'row',alignItems:'center',gap:8},
   languages:{flexDirection:'row',gap:2,backgroundColor:C.white,padding:3,borderRadius:12,borderWidth:1,borderColor:C.line},
-  languageOption:{minWidth:34,minHeight:34,alignItems:'center',justifyContent:'center',borderRadius:8},
+  languageOption:{minWidth:36,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:8},
   languageActive:{backgroundColor:C.violetLight},
   languageText:{color:C.muted,fontFamily:bold,fontSize:12},
   languageTextActive:{color:C.violet},
@@ -166,11 +161,8 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   authColumn:{minWidth:0},
   formCard:{backgroundColor:C.white,borderRadius:20,padding:18,borderWidth:1,borderColor:C.line},
   formCardWide:{padding:26},
-  modeSwitch:{flexDirection:'row',backgroundColor:C.paper,padding:4,borderRadius:12,marginBottom:18},
-  modeItem:{flex:1,alignItems:'center',justifyContent:'center',minHeight:42,paddingHorizontal:6,borderRadius:8},
-  modeItemActive:{backgroundColor:C.violetLight},
-  modeText:{color:C.muted,fontFamily:semibold,fontSize:14,textAlign:'center'},
-  modeTextActive:{color:C.violet},
+  modeLink:{minHeight:44,alignItems:'center',justifyContent:'center',marginTop:8},
+  modeText:{color:C.violet,fontFamily:semibold,fontSize:14,textAlign:'center'},
   formTitle:{color:C.ink,fontFamily:heavy,fontSize:28,lineHeight:36,letterSpacing:-.6,marginBottom:14},
   socialRow:{flexDirection:'row'},
   socialButton:{flex:1,minHeight:46,borderRadius:12,borderWidth:1,borderColor:C.line,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
@@ -182,13 +174,12 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   fieldWrap:{marginBottom:12},
   label:{color:C.ink,fontFamily:semibold,fontSize:14,marginBottom:6},
   input:{minHeight:48},
-  forgot:{alignSelf:'flex-end',paddingVertical:8,marginBottom:4},
+  forgot:{alignSelf:'flex-end',minHeight:44,justifyContent:'center',marginBottom:4},
   forgotText:{color:C.violet,fontFamily:semibold,fontSize:14},
   notice:{backgroundColor:C.dangerSurface,color:C.danger,padding:12,borderRadius:10,fontFamily:semibold,fontSize:14,lineHeight:20,marginBottom:10},
   primaryButton:{minHeight:48,borderRadius:12,backgroundColor:C.violet,borderWidth:1,borderColor:C.buttonEdge,alignItems:'center',justifyContent:'center'},
   disabledButton:{opacity:.5},
   primaryText:{color:C.onAccent,fontFamily:bold,fontSize:15},
-  arrow:{fontFamily:heavy,fontSize:18},
   configNote:{fontFamily:font,color:C.muted,fontSize:14,lineHeight:20,marginTop:8,textAlign:'center'},
   guestButton:{alignSelf:'center',paddingHorizontal:12,paddingVertical:14,flexDirection:'row',alignItems:'center',gap:8},
   guestText:{fontFamily:semibold,fontSize:14,color:C.violet},
