@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
-import { Animated, Keyboard, PanResponder, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, Keyboard, PanResponder, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '../lib/theme';
@@ -51,8 +51,43 @@ export default function GlassNavigation({ tabs, selected, onSelect }: {
   const [preview, setPreview] = useState<number | null>(null);
   const [position] = useState(() => new Animated.Value(0));
   const [lift] = useState(() => new Animated.Value(1));
+  const [gloss] = useState(() => new Animated.Value(0));
+  const [ripple] = useState(() => new Animated.Value(0));
   const cellWidth = rowWidth / Math.max(tabs.length, 1);
   const selectedIndex = tabs.findIndex(tab => tab.key === selected);
+
+  useEffect(() => {
+    if (reducedMotion || rowWidth === 0) {
+      gloss.setValue(0);
+      return;
+    }
+    const animation = Animated.loop(Animated.sequence([
+      Animated.delay(900),
+      Animated.timing(gloss, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(gloss, { toValue: 0, duration: 0, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.delay(1800),
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [gloss, reducedMotion, rowWidth]);
+
+  const previousSelection = useRef(selectedIndex);
+  useEffect(() => {
+    if (previousSelection.current === selectedIndex) return;
+    previousSelection.current = selectedIndex;
+    if (reducedMotion) {
+      ripple.setValue(0);
+      return;
+    }
+    ripple.stopAnimation();
+    ripple.setValue(0);
+    const animation = Animated.sequence([
+      Animated.timing(ripple, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
+      Animated.spring(ripple, { toValue: 0, stiffness: 260, damping: 15, mass: .55, useNativeDriver: Platform.OS !== 'web' }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [reducedMotion, ripple, selectedIndex]);
 
   useEffect(() => {
     if (!cellWidth || selectedIndex < 0 || dragging.current) return;
@@ -145,12 +180,32 @@ export default function GlassNavigation({ tabs, selected, onSelect }: {
         <View pointerEvents="none" style={styles.surface}>
           <LinearGradient colors={material.sheen} locations={[0, .48, 1]}
             start={{ x: .15, y: 0 }} end={{ x: .85, y: 1 }} style={StyleSheet.absoluteFill}/>
+          <Animated.View style={[styles.gloss, {
+            width: rowWidth * .62,
+            opacity: gloss.interpolate({ inputRange: [0, .45, 1], outputRange: [0, .28, 0] }),
+            transform: [{ translateX: gloss.interpolate({ inputRange: [0, 1], outputRange: [-rowWidth * .7, rowWidth * 1.1] }) }],
+          }]}>
+            <LinearGradient colors={preferences.theme === 'dark'
+              ? ['#dce8ff00', '#dce8ff52', '#dce8ff00']
+              : ['#ffffff00', '#ffffffc9', '#ffffff00']}
+              start={{ x: 0, y: .5 }} end={{ x: 1, y: .5 }} style={StyleSheet.absoluteFill}/>
+          </Animated.View>
         </View>
         <View ref={row} collapsable={false} onLayout={event=>setRowWidth(event.nativeEvent.layout.width)}
           style={[styles.tabRow, Platform.OS === 'web' && { touchAction: 'pan-y' } as ViewStyle]} {...drag.panHandlers}>
           {cellWidth > 0 && selectedIndex >= 0 && <Animated.View pointerEvents="none"
-            style={[styles.lens, { width: cellWidth, borderColor: material.lensEdge, transform: [{ translateX: position }, { scale: lift }] }]}>
+            style={[styles.lens, { width: cellWidth, borderColor: material.lensEdge, transform: [
+              { translateX: position },
+              { scale: lift },
+              { scaleX: ripple.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) },
+              { scaleY: ripple.interpolate({ inputRange: [0, 1], outputRange: [1, .92] }) },
+              { rotate: ripple.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-1deg'] }) },
+            ] }]}>
             <LinearGradient colors={material.lens} locations={[0, .56, 1]} style={StyleSheet.absoluteFill}/>
+            <LinearGradient pointerEvents="none" colors={preferences.theme === 'dark'
+              ? ['#ffffff24', '#ffffff00', '#ffffff12']
+              : ['#ffffffa8', '#ffffff00', '#ffffff30']}
+              start={{ x: .5, y: 0 }} end={{ x: .5, y: 1 }} style={StyleSheet.absoluteFill}/>
           </Animated.View>}
           {tabs.map((tab,index) => {
             const active = tab.key === selected;
@@ -182,6 +237,7 @@ const styles = StyleSheet.create({
     boxShadow: '0px 5px 16px rgba(14, 25, 50, 0.20)',
   },
   surface: { ...StyleSheet.absoluteFill, borderRadius: 999, overflow: 'hidden' },
+  gloss: { position: 'absolute', top: -18, bottom: -18, left: 0 },
   tabRow: { flex: 1, flexDirection: 'row' },
   lens: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, borderWidth: 1, overflow: 'hidden' },
   tab: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 2, paddingVertical: 4, gap: 2, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
