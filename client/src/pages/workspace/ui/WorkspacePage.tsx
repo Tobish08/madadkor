@@ -22,6 +22,7 @@ import SocialHub from '../../../widgets/social';
 import JobSearchScreen from '../../../features/job-search';
 import DownloadsPage, { appsLabels } from '../../downloads';
 import { DifficultyRating, VisaGuide } from '../../../features/migration-guidance';
+import SearchFallback from '../../../features/job-search/ui/SearchFallback';
 
 const sidebarTabs = ['plan', 'jobs', 'check', 'ask', 'community', 'chats', 'sos', 'downloads'] as const;
 type Tab = typeof sidebarTabs[number];
@@ -134,9 +135,12 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
         showToast(isFunctionTimeout(error)&&action==='jobs'?timeoutMessage:await getFunctionErrorMessage(error),true);
         return;
       }
-      if(action==='jobs'){
+      if(data?.searchUnavailable){
+        setDiscovery(current=>({...current,searchUnavailable:true,note:data.note}));
+      }else if(action==='jobs'){
         setDiscovery(current=>({
           ...(current??{}),
+          searchUnavailable:false,
           jobs:Array.isArray(data?.jobs)?data.jobs:[],
           sources:Array.isArray(data?.sources)?data.sources:[],
           note:typeof data?.note==='string'?data.note:'',
@@ -320,8 +324,12 @@ function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:
    <TouchableOpacity accessibilityRole="button" onPress={onRecommend} disabled={busy} style={[styles.recommendButton,{marginTop:0},busy&&styles.recommendButtonBusy]}><Text style={styles.recommendText}>{busy?words.busy:words.button}</Text></TouchableOpacity>
    <Text style={[styles.formFootnote,{marginTop:0}]}><MaterialCommunityIcons name="lock-outline" size={13} color={C.muted}/>　{language==='ru'?'Не указывайте номер паспорта или другие документы.':language==='tj'?'Рақами шиноснома ё маълумоти ҳуҷҷатҳоро нанависед.':'Don’t enter passport numbers or identity documents.'}</Text>
   </View>
-  {!busy&&!destination&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
-  {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/>{destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}{destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}<VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{discovery.note||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
+  {!busy&&discovery?.searchUnavailable&&<View style={styles.profileCard}>
+    <Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text>
+    <SearchFallback language={language}/>
+  </View>}
+  {!busy&&!destination&&!discovery?.searchUnavailable&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
+  {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/>{destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}{destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}<VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{(!discovery.searchUnavailable&&discovery.note)||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
 
  </View>
 }

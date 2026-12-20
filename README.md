@@ -26,12 +26,11 @@ npm install
 npm run web
 ```
 
-For Android development, install Android Studio/SDK and run `npm run android`. To generate a debug APK locally:
+For Android development, install Android Studio/SDK and run `npm run android`. From `client/`, generate the Android APK and publish it through Netlify:
 
 ```bash
-npx expo prebuild --platform android
-npm run android:apk
+npm run android:apk && git push origin main
 ```
 
-The resulting standalone APK is `client/android/app/build/outputs/apk/release/app-release.apk`. It is locally debug-signed for hackathon/demo installs; use a private release keystore before public distribution.
+If the native Android project is missing, run `npx expo prebuild --platform android` first. The build copies the resulting APK to `client/public/downloads/madadkor.apk` and commits that file if it changed. Netlify serves the updated APK after the push deploys. It is locally debug-signed for hackathon/demo installs; use a private release keystore before public distribution.
 # madadkor

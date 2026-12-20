@@ -15,14 +15,17 @@ function readDifficulty(value: unknown): number | null {
 const searchCopy = {
   en: {
     unavailable: 'We could not verify current sources for this search. Try again in a moment. Your profile is still filled in.',
+    rateLimited: 'Live search is temporarily busy. Try again later or browse the official job portals. Your profile is still filled in.',
     noJobs: 'No current listings could be verified for this profile. Try broadening the job type or travel dates.',
   },
   ru: {
     unavailable: 'Не удалось проверить актуальные источники. Попробуйте ещё раз чуть позже. Ваши ответы остались в форме.',
+    rateLimited: 'Поиск временно ограничен из-за нагрузки. Попробуйте позже или откройте официальные порталы вакансий. Ваши ответы остались в форме.',
     noJobs: 'Не удалось подтвердить актуальные вакансии по вашему профилю. Попробуйте указать больше видов работы или изменить сроки поездки.',
   },
   tj: {
     unavailable: 'Манбаъҳои ҷориро санҷида натавонистем. Каме дертар боз кӯшиш кунед. Ҷавобҳои шумо дар шакл боқӣ мондаанд.',
+    rateLimited: 'Ҷустуҷӯ муваққатан маҳдуд аст. Дертар кӯшиш кунед ё сомонаҳои расмии корро кушоед. Ҷавобҳои шумо дар шакл боқӣ мондаанд.',
     noJobs: 'Барои профили шумо эълонҳои ҷории корро тасдиқ карда натавонистем. Навъи кор ё муҳлати сафарро тағйир диҳед.',
   },
 };
@@ -184,6 +187,7 @@ Additional job preference: ${JSON.stringify(query)}`;
         reasoning_effort: action === 'jobs' ? 'low' : 'medium',
       };
       let parsed;
+      let rateLimited = false;
       let found = new Map<string, SearchSource>();
       const models = action === 'jobs' ? ['openai/gpt-oss-20b'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
       for (const model of models) {
@@ -200,15 +204,20 @@ Additional job preference: ${JSON.stringify(query)}`;
           }
         } catch (error) {
           const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+          if (status === 429) rateLimited = true;
           const toolSkipped = status === 400 && error instanceof Error && /tool choice is required|did not call a tool/i.test(error.message);
           const invalidResult = error instanceof SyntaxError || (error instanceof Error && error.message === 'AI returned no structured result');
           if (!toolSkipped && !invalidResult && status !== 429 && !(typeof status === 'number' && status >= 500)) throw error;
           console.warn('migration-assistant search attempt unsuccessful:', model, status ?? 'invalid result');
         }
       }
-      if (!parsed) return action === 'jobs'
-        ? json({ jobs: [], sources: [], note: words.unavailable })
-        : json({ destination: null, alternatives: [], jobs: [], sources: [], note: words.unavailable });
+      if (!parsed) {
+        const fallback = {
+          jobs: [], sources: [], searchUnavailable: true,
+          note: rateLimited ? words.rateLimited : words.unavailable,
+        };
+        return action === 'jobs' ? json(fallback) : json({ ...fallback, destination: null, alternatives: [] });
+      }
       const allow = (url: unknown) => typeof url === 'string' && found.has(url);
       const jobs = Array.isArray(parsed.jobs) ? parsed.jobs.filter((job: { url?: unknown }) => allow(job?.url)).slice(0, 8) : [];
       if (action === 'jobs') {
