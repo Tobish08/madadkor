@@ -18,13 +18,13 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
  }[language];
  const card={...claySurface(C,3),width:'100%',maxWidth:640,alignSelf:'center' as const,padding:16,borderRadius:22,gap:16};
  const option={minHeight:44,flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'center' as const,gap:8,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:C.line};
- const heading={fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink};
+ const heading={fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink,includeFontPadding:false};
  const iconBox={width:34,height:34,borderRadius:12,backgroundColor:C.violetLight,alignItems:'center' as const,justifyContent:'center' as const};
  const cardHeader={position:'relative' as const,minHeight:34,alignItems:'center' as const,justifyContent:'center' as const};
  const headerIcon={...iconBox,position:'absolute' as const,left:0};
  const centeredHeading={...heading,textAlign:'center' as const,paddingHorizontal:42};
  const selectedOption={backgroundColor:C.violetLight,borderColor:C.violet};
- const optionText={fontFamily:'PlusJakartaSans_600SemiBold',fontSize:14,color:C.ink};
+ const optionText={fontFamily:'PlusJakartaSans_600SemiBold',fontSize:14,color:C.ink,includeFontPadding:false,textAlignVertical:'center' as const};
  return <View style={{width:'100%',maxWidth:680,alignSelf:'center',alignItems:'center',gap:18,padding:wide?6:0}}>
   <Text role="heading" aria-level={1} style={{fontFamily:'PlusJakartaSans_800ExtraBold',fontSize:27,color:C.ink,textAlign:'center'}}>{copy.title}</Text>
   <View style={{width:'100%',alignItems:'center',gap:14}}>
@@ -35,7 +35,7 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
     </View>
     <View style={{flexDirection:'row',gap:10}}>
      {(['light','dark'] as const).map(theme=><TouchableOpacity key={theme} accessibilityRole="button" accessibilityLabel={theme==='light'?copy.lightTheme:copy.darkTheme} accessibilityState={{selected:preferences.theme===theme}} onPress={()=>update({theme})} style={[option,{flex:1,flexWrap:'wrap',paddingHorizontal:5},preferences.theme===theme&&selectedOption]}>
-      <MaterialCommunityIcons style={{position:'absolute',left:10}} name={theme==='light'?'white-balance-sunny':'weather-night'} size={18} color={preferences.theme===theme?C.violet:C.muted}/>
+      <MaterialCommunityIcons style={{position:'absolute',left:10,top:'50%',transform:[{translateY:-9}]}} name={theme==='light'?'white-balance-sunny':'weather-night'} size={18} color={preferences.theme===theme?C.violet:C.muted}/>
       <Text style={[optionText,{flex:1,textAlign:'center',paddingHorizontal:20}]}>{theme==='light'?copy.lightTheme:copy.darkTheme}</Text>
      </TouchableOpacity>)}
     </View>
@@ -48,7 +48,7 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
     <View style={{flexDirection:'row',gap:10}}>
      {(['tj','ru','en'] as Lang[]).map(lang=><TouchableOpacity key={lang} accessibilityRole="button" accessibilityState={{selected:lang===language}} onPress={()=>onLanguage(lang)} style={[option,{flex:1},lang===language&&selectedOption]}>
       <Text style={[optionText,{flex:1,textAlign:'center'}]}>{lang.toUpperCase()}</Text>
-      {lang===language&&<MaterialCommunityIcons style={{position:'absolute',right:10}} name="check" size={16} color={C.violet}/>}
+      {lang===language&&<MaterialCommunityIcons style={{position:'absolute',right:10,top:'50%',transform:[{translateY:-8}]}} name="check" size={16} color={C.violet}/>}
      </TouchableOpacity>)}
     </View>
    </View>
