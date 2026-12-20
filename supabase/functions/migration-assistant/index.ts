@@ -111,7 +111,7 @@ Deno.serve(async (request: Request) => {
 
     if (backupKey && activeKey === key) {
       try {
-        const primary = await requestWithKey(key, 20_000);
+        const primary = await requestWithKey(key, 10_000);
         const status = primary.response.status;
         if (![401, 403, 408, 429].includes(status) && status < 500) return primary;
       } catch (error) {
