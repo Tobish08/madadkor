@@ -62,6 +62,8 @@ Deno.serve(async (request: Request) => {
   try { body = await request.json(); } catch { return json({ error: 'Send a valid JSON request.' }, 400); }
   const action = typeof body.action === 'string' ? body.action : 'assistant';
   if (!['assistant','review','discover','jobs','transcribe'].includes(action)) return json({error:'Unknown action.'},400);
+  const isSearch = action === 'discover' || action === 'jobs';
+  const searchDeadline = isSearch ? performance.now() + 10_000 : undefined;
   const chatId = typeof body.chat_id === 'string' ? body.chat_id : null;
   const requestId = typeof body.request_id === 'string' ? body.request_id : crypto.randomUUID();
   if (chatId) {
@@ -87,7 +89,11 @@ Deno.serve(async (request: Request) => {
   // Keep using the backup for this request once the primary has failed.
   let activeKey = key;
   const groqRequest = async (path: string, init: RequestInit, timeoutMs: number) => {
-    const requestWithKey = async (credential: string, deadline: number) => {
+    const requestWithKey = async (credential: string, timeLimit: number) => {
+      const deadline = searchDeadline === undefined ? timeLimit : Math.min(timeLimit, searchDeadline - performance.now());
+      if (deadline <= 0) {
+        throw Object.assign(new Error('The AI request timed out. Please try again.'), { status: 504 });
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), deadline);
       try {
@@ -114,9 +120,11 @@ Deno.serve(async (request: Request) => {
 
     if (backupKey && activeKey === key) {
       try {
-        const primary = await requestWithKey(key, 10_000);
+        const primary = await requestWithKey(key, isSearch ? 5_000 : 10_000);
         const status = primary.response.status;
-        if (![401, 403, 408, 429].includes(status) && status < 500) return primary;
+        const skippedSearch = isSearch && status === 400 &&
+          /tool choice is required|did not call a tool/i.test(String(primary.result?.error?.message ?? ''));
+        if (!skippedSearch && ![401, 403, 408, 429].includes(status) && status < 500) return primary;
       } catch (error) {
         const status = (error as { status?: number })?.status;
         if (status !== 502 && status !== 504) throw error;
@@ -153,7 +161,7 @@ Deno.serve(async (request: Request) => {
     throw new Error('Groq request failed after retry.');
   };
   try {
-    if (action === 'discover' || action === 'jobs') {
+    if (isSearch) {
       const query = typeof body.query === 'string' ? body.query.slice(0, 180) : '';
       const jobsPrompt = `${system}
 Call browser_search and find up to six currently open paid job listings relevant to this profile. Prioritize jobs matching the person's skills and preferred work type, and consider their languages, citizenship, and residence when assessing whether an international applicant can apply. Search worldwide, prioritizing original employer listings and public employment services.
@@ -192,7 +200,7 @@ Additional job preference: ${JSON.stringify(query)}`;
       const models = action === 'jobs' ? ['openai/gpt-oss-20b'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
       for (const model of models) {
         try {
-          const result = await groqChat(model, [{ role: 'user', content: prompt }], searchOptions, action === 'jobs' ? 45_000 : 90_000, action === 'jobs' ? 1 : 2);
+          const result = await groqChat(model, [{ role: 'user', content: prompt }], searchOptions, 10_000, 1);
           const message = result.choices?.[0]?.message;
           found = collectSearchSources(message);
           if (!found.size) continue;
@@ -205,6 +213,7 @@ Additional job preference: ${JSON.stringify(query)}`;
         } catch (error) {
           const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
           if (status === 429) rateLimited = true;
+          if (status === 504) break;
           const toolSkipped = status === 400 && error instanceof Error && /tool choice is required|did not call a tool/i.test(error.message);
           const invalidResult = error instanceof SyntaxError || (error instanceof Error && error.message === 'AI returned no structured result');
           if (!toolSkipped && !invalidResult && status !== 429 && !(typeof status === 'number' && status >= 500)) throw error;
