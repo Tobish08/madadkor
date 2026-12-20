@@ -34,9 +34,11 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
      <Text style={centeredHeading}>{copy.appearance}</Text>
     </View>
     <View style={{flexDirection:'row',gap:10}}>
-     {(['light','dark'] as const).map(theme=><TouchableOpacity key={theme} accessibilityRole="button" accessibilityLabel={theme==='light'?copy.lightTheme:copy.darkTheme} accessibilityState={{selected:preferences.theme===theme}} onPress={()=>update({theme})} style={[option,{flex:1,flexWrap:'wrap',paddingHorizontal:5},preferences.theme===theme&&selectedOption]}>
+     {(['light','dark'] as const).map(theme=><TouchableOpacity key={theme} accessibilityRole="button" accessibilityLabel={theme==='light'?copy.lightTheme:copy.darkTheme} accessibilityState={{selected:preferences.theme===theme}} onPress={()=>update({theme})} style={[option,{flex:1,paddingHorizontal:5},preferences.theme===theme&&selectedOption]}>
       <MaterialCommunityIcons style={{position:'absolute',left:10,top:'50%',transform:[{translateY:-9}]}} name={theme==='light'?'white-balance-sunny':'weather-night'} size={18} color={preferences.theme===theme?C.violet:C.muted}/>
-      <Text style={[optionText,{flex:1,textAlign:'center',paddingHorizontal:20}]}>{theme==='light'?copy.lightTheme:copy.darkTheme}</Text>
+      <View style={{flex:1,minHeight:44,alignItems:'center',justifyContent:'center',paddingHorizontal:20}}>
+       <Text style={[optionText,{textAlign:'center'}]}>{theme==='light'?copy.lightTheme:copy.darkTheme}</Text>
+      </View>
      </TouchableOpacity>)}
     </View>
    </View>
@@ -47,7 +49,9 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
     </View>
     <View style={{flexDirection:'row',gap:10}}>
      {(['tj','ru','en'] as Lang[]).map(lang=><TouchableOpacity key={lang} accessibilityRole="button" accessibilityState={{selected:lang===language}} onPress={()=>onLanguage(lang)} style={[option,{flex:1},lang===language&&selectedOption]}>
-      <Text style={[optionText,{flex:1,textAlign:'center'}]}>{lang.toUpperCase()}</Text>
+      <View style={{flex:1,minHeight:44,alignItems:'center',justifyContent:'center'}}>
+       <Text style={optionText}>{lang.toUpperCase()}</Text>
+      </View>
       {lang===language&&<MaterialCommunityIcons style={{position:'absolute',right:10,top:'50%',transform:[{translateY:-8}]}} name="check" size={16} color={C.violet}/>}
      </TouchableOpacity>)}
     </View>
