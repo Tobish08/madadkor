@@ -175,9 +175,14 @@ Additional job preference: ${JSON.stringify(query)}`;
       let rateLimited = false;
       let found = new Map<string, SearchSource>();
       const models = action === 'jobs' ? ['openai/gpt-oss-20b'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
-      for (const model of models) {
+      const attempts = models.map((model, index) => ({
+        model,
+        timeout: index < models.length - 1 ? 5_000 : 10_000,
+        canRetry: index === models.length - 1,
+      }));
+      for (const { model, timeout, canRetry } of attempts) {
         try {
-          const result = await groqChat(model, [{ role: 'user', content: prompt }], searchOptions, 10_000, 1);
+          const result = await groqChat(model, [{ role: 'user', content: prompt }], searchOptions, timeout, 1);
           const message = result.choices?.[0]?.message;
           found = collectSearchSources(message);
           if (!found.size) continue;
@@ -189,8 +194,17 @@ Additional job preference: ${JSON.stringify(query)}`;
           }
         } catch (error) {
           const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
-          if (status === 429) rateLimited = true;
-          if (status === 504) break;
+          if (status === 429) {
+            rateLimited = true;
+            const retryAfter = error && typeof error === 'object' && 'retryAfter' in error && typeof error.retryAfter === 'string'
+              ? error.retryAfter : '';
+            const wait = /^\d+(?:\.\d+)?$/.test(retryAfter) ? Math.max(250, Number(retryAfter) * 1000) : Infinity;
+            const remaining = (searchDeadline ?? 0) - performance.now();
+            if (canRetry && wait <= 2_000 && remaining >= wait + 4_000) {
+              await new Promise(resolve => setTimeout(resolve, wait));
+              attempts.push({ model, timeout, canRetry: false });
+            }
+          }
           const toolSkipped = status === 400 && error instanceof Error && /tool choice is required|did not call a tool/i.test(error.message);
           const invalidResult = error instanceof SyntaxError || (error instanceof Error && error.message === 'AI returned no structured result');
           if (!toolSkipped && !invalidResult && status !== 429 && !(typeof status === 'number' && status >= 500)) throw error;
