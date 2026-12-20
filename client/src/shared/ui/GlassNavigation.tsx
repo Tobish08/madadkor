@@ -31,26 +31,32 @@ export default function GlassNavigation({ tabs, selected, onSelect }: {
   if (keyboardOpen) return null;
 
   return (
-    <View accessibilityRole="tablist" style={[styles.shell, { backgroundColor: colors.white, borderColor: colors.line }]}>
-      {tabs.map(tab => {
-        const active = tab.key === selected;
-        const color = active ? colors.violet : colors.inkSoft;
-        return (
-          <MotionPress key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
-            accessibilityState={{ selected: active }} aria-selected={active} onPress={() => onSelect(tab.key)}
-            style={[styles.tab, active && { backgroundColor: colors.violetLight }]}>
-            <MaterialCommunityIcons name={tab.icon} size={21} color={color}/>
-            <Text style={[styles.label, { color }]}>{tab.label}</Text>
-          </MotionPress>
-        );
-      })}
+    <View style={styles.dockContainer}>
+      <View accessibilityRole="tablist" style={[styles.shell, { backgroundColor: colors.white, borderColor: colors.line }]}>
+        {tabs.map(tab => {
+          const active = tab.key === selected;
+          const color = active ? colors.violet : colors.inkSoft;
+          return (
+            <MotionPress key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
+              accessibilityState={{ selected: active }} aria-selected={active} onPress={() => onSelect(tab.key)}
+              style={[styles.tab, active && { backgroundColor: colors.violetLight }]}>
+              <MaterialCommunityIcons name={tab.icon} size={21} color={color}/>
+              <Text style={[styles.label, { color }]}>{tab.label}</Text>
+            </MotionPress>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  dockContainer: {
+    alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center',
+    paddingHorizontal: 12, paddingBottom: 6,
+  },
   shell: {
-    alignSelf: 'center', width: '96%', maxWidth: 480, marginBottom: 6,
+    flex: 1, minWidth: 0, maxWidth: 480,
     flexDirection: 'row', borderWidth: 1, borderRadius: 16,
     paddingHorizontal: 6, paddingVertical: 5, gap: 2,
   },
