@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../../../shared/lib/supabase';
-import { useColors } from '../../../shared/lib/theme';
+import { claySurface, useColors } from '../../../shared/lib/theme';
 import type { Lang } from '../../../shared/lib/data';
 
 type Post = {id:string; owner:string; author_name:string; country:string; workplace:string; message:string; parent_id:string|null; created_at:string;media_path?:string;media_type?:string};
@@ -112,13 +112,13 @@ export default function Community({language,userId,displayName,onLogin,profileOw
  </View>;
 }
 const make_s = (C: ReturnType<typeof useColors>) => StyleSheet.create({
- card:{backgroundColor:C.white,padding:16,borderRadius:20,borderWidth:1,borderColor:C.line,gap:16},
+ card:{...claySurface(C,2),padding:16,borderRadius:20,gap:16},
  title:{fontFamily:'PlusJakartaSans_700Bold',fontSize:23.0,color:C.ink},row:{flexDirection:'row',gap:12,alignItems:'center'},
  avatar:{width:42,height:42,borderRadius:14,backgroundColor:C.violetLight,alignItems:'center',justifyContent:'center'},initial:{fontSize:20.0,color:C.violet,fontWeight:'700'},
  input:{borderWidth:1,borderColor:C.line,padding:13,borderRadius:13,fontSize:17.0,color:C.ink,backgroundColor:C.paper,fontFamily:'PlusJakartaSans_400Regular'},
  fields:{flexDirection:'row',flexWrap:'wrap',gap:10},field:{flex:1,minWidth:180},
  button:{backgroundColor:C.violet,paddingVertical:13,paddingHorizontal:22,borderRadius:12,alignItems:'center'},white:{color:C.onAccent,fontFamily:'PlusJakartaSans_700Bold'},
- post:{borderWidth:1,borderColor:C.line,padding:17,borderRadius:18,gap:10},ownPost:{backgroundColor:C.paper},
+ post:{...claySurface(C,2),padding:17,borderRadius:18,gap:10},ownPost:{backgroundColor:C.paper},
  author:{fontFamily:'PlusJakartaSans_700Bold',color:C.ink,fontSize:16.0},body:{fontSize:17.0,lineHeight:27.0,color:C.ink,fontFamily:'PlusJakartaSans_400Regular'},
  link:{color:C.violet,fontSize:15.0,fontFamily:'PlusJakartaSans_600SemiBold'},location:{color:C.violet,fontSize:15.0,fontWeight:'600'},
  meta:{color:C.muted,fontSize:14},note:{color:C.muted,fontSize:14,lineHeight:21.0},actions:{flexDirection:'row',gap:18,alignItems:'center',flexWrap:'wrap'},action:{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:5},

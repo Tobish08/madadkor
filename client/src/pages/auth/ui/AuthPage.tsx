@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useColors } from '../../../shared/lib/theme';
+import { claySurface, useColors } from '../../../shared/lib/theme';
 import { type Lang, value } from '../../../shared/lib/data';
 import { isSupabaseConfigured } from '../../../shared/lib/supabase';
 import { resetPassword, signInWithEmail, signInWithProvider, signUpWithEmail } from '../../../entities/session';
@@ -101,7 +101,6 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
       </TouchableOpacity>}
       {notice!==''&&<Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
       <TouchableOpacity accessibilityRole="button" onPress={submit} disabled={loading||!isSupabaseConfigured} style={[styles.primaryButton,(!isSupabaseConfigured||loading)&&styles.disabledButton]}>
-        <LinearGradient pointerEvents="none" colors={[C.violet,C.buttonEdge]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.primaryGradient}/>
         <View style={styles.primaryContents}><Text style={styles.primaryText}>{loading?(language==='en'?'Please wait…':language==='ru'?'Подождите…':'Лутфан, интизор шавед…'):value(mode,t)}</Text><MaterialCommunityIcons name="arrow-right" size={20} color={C.onAccent}/></View>
       </TouchableOpacity>
       {!isSupabaseConfigured&&<Text style={styles.configNote}>{({en:'Sign-in is unavailable right now.',ru:'Вход сейчас недоступен.',tj:'Воридшавӣ ҳоло дастрас нест.'})[t]}</Text>}
@@ -122,9 +121,9 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
             {wide&&<View style={styles.intro}>
               <View style={styles.heroMarkWide}>
                 <View style={styles.heroHalo}/>
-                <LinearGradient colors={[C.violet,C.banner]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.heroIconWide}>
-                  <MaterialCommunityIcons name="compass-rose" size={68} color={C.bannerAccent}/>
-                </LinearGradient>
+                <View style={styles.heroIconWide}>
+                  <MaterialCommunityIcons name="compass-rose" size={68} color={C.violet}/>
+                </View>
               </View>
               <Text style={styles.heroBrand}>MADADKOR</Text>
               <Text role="heading" aria-level={1} style={styles.introTitle}>{heroTitle}</Text>
@@ -134,9 +133,9 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
               {!wide&&<View style={styles.mobileHero}>
                 <View style={styles.heroMark}>
                   <View style={styles.heroHalo}/>
-                  <LinearGradient colors={[C.violet,C.banner]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.heroIcon}>
-                    <MaterialCommunityIcons name="compass-rose" size={49} color={C.bannerAccent}/>
-                  </LinearGradient>
+                  <View style={styles.heroIcon}>
+                    <MaterialCommunityIcons name="compass-rose" size={49} color={C.violet}/>
+                  </View>
                 </View>
                 <Text style={styles.heroBrand}>MADADKOR</Text>
                 <Text role="heading" aria-level={1} style={styles.mobileTitle}>{heroTitle}</Text>
@@ -174,7 +173,7 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   header:{flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:8},
   headerSpacer:{flex:1},
   preferences:{flexDirection:'row',alignItems:'center',gap:9},
-  languages:{flexDirection:'row',gap:2,backgroundColor:C.white,padding:3,borderRadius:14,borderWidth:1,borderColor:C.line,shadowColor:'#3470D8',shadowOpacity:.08,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:1},
+  languages:{...claySurface(C,1),flexDirection:'row',gap:2,padding:3,borderRadius:14},
   languageOption:{minWidth:34,minHeight:38,alignItems:'center',justifyContent:'center',borderRadius:10},
   languageActive:{backgroundColor:C.violetLight},
   languageText:{color:C.muted,fontFamily:bold,fontSize:12},
@@ -184,9 +183,9 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   intro:{width:'100%',maxWidth:460,alignItems:'center',gap:8,paddingHorizontal:18},
   heroMark:{width:118,height:118,alignItems:'center',justifyContent:'center',marginBottom:2},
   heroMarkWide:{width:142,height:142,alignItems:'center',justifyContent:'center',marginBottom:2},
-  heroHalo:{position:'absolute',width:'100%',height:'100%',borderRadius:999,backgroundColor:C.white,borderWidth:1,borderColor:C.line,shadowColor:C.violet,shadowOpacity:.2,shadowRadius:24,shadowOffset:{width:0,height:10},elevation:5},
-  heroIcon:{width:78,height:78,borderRadius:29,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,shadowColor:C.violet,shadowOpacity:.28,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:5},
-  heroIconWide:{width:96,height:96,borderRadius:36,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,shadowColor:C.violet,shadowOpacity:.28,shadowRadius:22,shadowOffset:{width:0,height:10},elevation:6},
+  heroHalo:{...claySurface(C,5),position:'absolute',width:'100%',height:'100%',borderRadius:999},
+  heroIcon:{...claySurface(C,5),width:78,height:78,borderRadius:29,alignItems:'center',justifyContent:'center',backgroundColor:C.violetLight},
+  heroIconWide:{...claySurface(C,6),width:96,height:96,borderRadius:36,alignItems:'center',justifyContent:'center',backgroundColor:C.violetLight},
   heroBrand:{color:C.violet,fontFamily:bold,fontSize:11,letterSpacing:3,marginTop:1},
   mobileHero:{alignItems:'center',gap:5,marginBottom:5},
   mobileTitle:{color:C.ink,fontFamily:heavy,fontSize:29,lineHeight:36,letterSpacing:-.9,textAlign:'center',marginTop:1},
@@ -195,12 +194,12 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   introText:{color:C.inkSoft,fontFamily:font,fontSize:16,lineHeight:25,textAlign:'center',maxWidth:390},
   authColumn:{minWidth:0,width:'100%',maxWidth:460,alignSelf:'center'},
   authColumnWide:{width:'100%',maxWidth:460,flexGrow:0,flexShrink:0},
-  formCard:{backgroundColor:C.white,borderRadius:27,padding:22,borderWidth:1.5,borderColor:C.line,shadowColor:'#235FD3',shadowOpacity:.14,shadowRadius:28,shadowOffset:{width:0,height:14},elevation:5,boxShadow:'0px 18px 48px rgba(37,99,235,0.15)'},
+  formCard:{...claySurface(C,5),borderRadius:27,padding:22},
   formCardWide:{padding:28},
   modeLink:{minHeight:44,alignItems:'center',justifyContent:'center',marginTop:8},
   modeText:{color:C.violet,fontFamily:semibold,fontSize:14,textAlign:'center'},
   socialRow:{flexDirection:'row'},
-  socialButton:{flex:1,minHeight:52,borderRadius:16,borderWidth:1,borderColor:C.line,backgroundColor:C.white,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:9,shadowColor:'#235FD3',shadowOpacity:.08,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:2},
+  socialButton:{...claySurface(C,2),flex:1,minHeight:52,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:9},
   googleG:{color:C.violet,fontFamily:heavy,fontSize:20},
   socialText:{color:C.ink,fontFamily:semibold,fontSize:14},
   dividerRow:{flexDirection:'row',alignItems:'center',gap:12,marginVertical:15},
@@ -212,8 +211,7 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   forgot:{alignSelf:'flex-end',minHeight:42,justifyContent:'center',marginBottom:4},
   forgotText:{color:C.violet,fontFamily:semibold,fontSize:14},
   notice:{backgroundColor:C.dangerSurface,color:C.danger,padding:13,borderRadius:14,fontFamily:semibold,fontSize:14,lineHeight:20,marginBottom:10},
-  primaryButton:{minHeight:56,borderRadius:17,backgroundColor:C.violet,borderWidth:1,borderColor:C.buttonEdge,alignItems:'center',justifyContent:'center',overflow:'hidden',shadowColor:C.violet,shadowOpacity:.26,shadowRadius:14,shadowOffset:{width:0,height:7},elevation:4,boxShadow:'0px 9px 22px rgba(37,99,235,0.26)'},
-  primaryGradient:{...StyleSheet.absoluteFill},
+  primaryButton:{minHeight:56,borderRadius:17,backgroundColor:C.violet,borderWidth:1,borderColor:C.buttonEdge,alignItems:'center',justifyContent:'center',shadowColor:C.clayShadow,shadowOpacity:.38,shadowRadius:12,shadowOffset:{width:4,height:4},elevation:4,boxShadow:`5px 5px 12px ${C.clayShadow}, -5px -5px 12px ${C.clayHighlight}`},
   primaryContents:{width:'100%',minHeight:56,flexDirection:'row',alignItems:'center',justifyContent:'center',paddingHorizontal:18},
   disabledButton:{opacity:.5},
   primaryText:{flex:1,color:C.onAccent,fontFamily:bold,fontSize:16,textAlign:'center',marginLeft:20},

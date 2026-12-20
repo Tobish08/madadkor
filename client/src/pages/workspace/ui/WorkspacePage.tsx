@@ -272,7 +272,7 @@ const make_hero = (C: ReturnType<typeof useColors>) => StyleSheet.create({
 const make_desktop = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   sidebarScroll: { flex:1 },
   sidebarContent: { flexGrow:1 },
-  sidebar: { height:'auto',flexGrow:1,width:224,minWidth:224,flexBasis:224,backgroundColor:C.white,borderRightColor:C.line,paddingTop:24,shadowColor:C.violet,shadowOpacity:.05,shadowRadius:18,shadowOffset:{width:4,height:0},elevation:2,boxShadow:'5px 0px 20px rgba(37,99,235,0.06)' },
+  sidebar: { height:'auto',flexGrow:1,width:224,minWidth:224,flexBasis:224,backgroundColor:C.white,borderRightColor:C.clayHighlight,paddingTop:24,shadowColor:C.clayShadow,shadowOpacity:.3,shadowRadius:14,shadowOffset:{width:4,height:0},elevation:2,boxShadow:`5px 0px 14px ${C.clayShadow}, -2px 0px 8px ${C.clayHighlight}` },
   sidebarSelection: {
     position:'absolute',top:44,left:14,right:14,height:52,borderRadius:16,
     backgroundColor:C.violetLight,borderLeftWidth:3,borderLeftColor:C.violet,
@@ -282,7 +282,7 @@ const make_desktop = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   sidebarItemText: { color:C.inkSoft },
   sidebarItemTextActive: { color:C.violet,fontFamily:'PlusJakartaSans_700Bold' },
   sidebarSeparator: { backgroundColor:C.line },
-  header: { height:70,paddingHorizontal:24,backgroundColor:C.white,borderColor:C.line,shadowColor:C.violet,shadowOpacity:.06,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2,zIndex:1,boxShadow:'0px 5px 18px rgba(37,99,235,0.07)' },
+  header: { height:70,paddingHorizontal:24,backgroundColor:C.white,borderColor:C.clayHighlight,shadowColor:C.clayShadow,shadowOpacity:.3,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2,zIndex:1,boxShadow:`0px 5px 14px ${C.clayShadow}, 0px -2px 6px ${C.clayHighlight}` },
   routeTag: { color:C.muted,fontSize:11,letterSpacing:.7 },
   memberBadge: {
     backgroundColor:C.paper,borderRadius:12,paddingHorizontal:12,paddingVertical:8,

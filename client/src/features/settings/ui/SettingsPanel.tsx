@@ -3,7 +3,7 @@ import { MotionPress as TouchableOpacity } from '../../../shared/ui/NativeMotion
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text, View, useWindowDimensions } from 'react-native';
 import { usePreferences } from '../../../shared/model/preferences';
-import { useColors } from '../../../shared/lib/theme';
+import { claySurface, useColors } from '../../../shared/lib/theme';
 import type { Lang } from '../../../shared/lib/data';
 
 export default function SettingsPanel({language,onLanguage,userId,onAccountDeleted}:{language:Lang;onLanguage:(lang:Lang)=>void;userId?:string;onAccountDeleted:()=>void}){
@@ -16,7 +16,7 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
   ru:{title:'Настройки',appearance:'Оформление',lightTheme:'Светлая тема',darkTheme:'Тёмная тема',language:'Язык',voice:'Голосовые ответы AI',speed:'Скорость чтения',account:'Аккаунт',deleteHint:'Безвозвратно удалить аккаунт и связанные с ним данные.'},
   tj:{title:'Танзимот',appearance:'Намуди зоҳирӣ',lightTheme:'Намуди равшан',darkTheme:'Намуди торик',language:'Забон',voice:'Овози AI',speed:'Суръати хониш',account:'Ҳисоб',deleteHint:'Ҳисоб ва маълумоти онро пурра нест кунед.'}
  }[language];
- const card={width:'100%',maxWidth:640,alignSelf:'center' as const,padding:16,borderRadius:18,borderWidth:1,borderColor:C.line,backgroundColor:C.white,gap:16};
+ const card={...claySurface(C,3),width:'100%',maxWidth:640,alignSelf:'center' as const,padding:16,borderRadius:22,gap:16};
  const option={minHeight:44,flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'center' as const,gap:8,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:C.line};
  const heading={fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink};
  const iconBox={width:34,height:34,borderRadius:12,backgroundColor:C.violetLight,alignItems:'center' as const,justifyContent:'center' as const};

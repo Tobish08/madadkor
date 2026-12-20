@@ -34,7 +34,10 @@ export function MotionPress({onPressIn,onPressOut,...props}:TouchableOpacityProp
  const selected=props.accessibilityState?.selected===true||props.accessibilityState?.checked===true;
  const frame=framed?{borderWidth:1,borderColor:filled?C.buttonEdge:selected?C.violet:C.line,
   borderRadius:flat.borderRadius||14,
-  ...(filled?{shadowColor:'#102D23',shadowOpacity:.14,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2}:{}),
+  ...(filled ? {
+   shadowColor:C.clayShadow,shadowOpacity:.32,shadowRadius:9,shadowOffset:{width:4,height:4},elevation:2,
+   boxShadow:`4px 4px 10px ${C.clayShadow}, -4px -4px 10px ${C.clayHighlight}`,
+  } : {}),
   ...(props.disabled?{opacity:.45}:{})}:{};
  const reduced=useReducedMotion();
  const [scale]=useState(()=>new Animated.Value(1));

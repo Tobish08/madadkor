@@ -14,24 +14,20 @@ export type GlassTab = {
 
 const glass = {
   light: {
-    surface: '#F3F7FFDB',
-    edge: '#91B0EF85',
-    sheen: ['#fffffffa', '#dce8ff42', '#8db3ff55'] as const,
-    lens: ['#ffffffed', '#c8dcffb8', '#8bb4ff82'] as const,
-    lensEdge: '#7099E8A8',
+    surface: '#E7EBF3',
+    edge: '#F9FBFF',
+    sheen: ['#F9FBFF', '#E7EBF3', '#DDE4F0'] as const,
+    lens: ['#F9FBFF', '#E5EBF5', '#D7E0EF'] as const,
+    lensEdge: '#F9FBFF',
   },
   dark: {
-    surface: '#102449E0',
-    edge: '#7BAAFF78',
-    sheen: ['#91B9FF48', '#19356322', '#5C8DE04F'] as const,
-    lens: ['#A6C8FF72', '#6B9AF05C', '#4176D94A'] as const,
-    lensEdge: '#AACBFF94',
+    surface: '#1B2538',
+    edge: '#2E3A50',
+    sheen: ['#26334B', '#1B2538', '#151C2A'] as const,
+    lens: ['#33415B', '#26334B', '#1F2B41'] as const,
+    lensEdge: '#40506A',
   },
 };
-
-const backdrop = Platform.OS === 'web'
-  ? { backdropFilter: 'blur(18px) saturate(160%)' } as ViewStyle
-  : undefined;
 
 export default function GlassNavigation({ tabs, selected, onSelect }: {
   tabs: GlassTab[];
@@ -141,7 +137,14 @@ export default function GlassNavigation({ tabs, selected, onSelect }: {
 
   return (
     <View style={styles.dockContainer}>
-      <View accessibilityRole="tablist" style={[styles.shell, backdrop, { backgroundColor: material.surface, borderColor: material.edge }]}>
+      <View accessibilityRole="tablist" style={[styles.shell, {
+        backgroundColor: material.surface,
+        borderColor: material.edge,
+        shadowColor: colors.clayShadow,
+        ...(Platform.OS === 'web'
+          ? { boxShadow: `6px 6px 14px ${colors.clayShadow}, -6px -6px 14px ${colors.clayHighlight}` }
+          : {}),
+      }]}>
         <View pointerEvents="none" style={styles.surface}>
           <LinearGradient colors={material.sheen} locations={[0, .48, 1]}
             start={{ x: .15, y: 0 }} end={{ x: .85, y: 1 }} style={StyleSheet.absoluteFill}/>
@@ -179,7 +182,7 @@ const styles = StyleSheet.create({
     flex: 1, minWidth: 0, maxWidth: 480,
     flexDirection: 'row', borderWidth: 1, borderRadius: 999,
     paddingHorizontal: 6, paddingVertical: 5,
-    boxShadow: '0px 8px 24px rgba(35, 91, 194, 0.24)',
+    shadowOpacity: .4, shadowRadius: 16, shadowOffset: { width: 5, height: 5 }, elevation: 4,
   },
   surface: { ...StyleSheet.absoluteFill, borderRadius: 999, overflow: 'hidden' },
   tabRow: { flex: 1, flexDirection: 'row' },

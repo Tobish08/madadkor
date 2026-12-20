@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../../../shared/lib/supabase';
-import { useColors } from '../../../shared/lib/theme';
+import { claySurface, useColors } from '../../../shared/lib/theme';
 import type { Lang } from '../../../shared/lib/data';
 
 export default function AccountPanel({language,displayName='',recovery=false,onDone,onSignOut,onPublicProfile}:{language:Lang;displayName?:string;recovery?:boolean;onDone:()=>void;onSignOut?:()=>void;onPublicProfile?:()=>void}){
@@ -49,4 +49,4 @@ export default function AccountPanel({language,displayName='',recovery=false,onD
   {onSignOut&&<TouchableOpacity accessibilityRole="button" onPress={onSignOut} style={s.linkRow}><MaterialCommunityIcons name="logout" size={18} color={C.danger}/><Text style={s.dangerLink}>{t[9]}</Text></TouchableOpacity>}
  </View>;
 }
-const make_s = (C: ReturnType<typeof useColors>) => StyleSheet.create({card:{padding:24,borderRadius:24,backgroundColor:C.white,borderWidth:1,borderColor:C.line,gap:14,width:'100%',maxWidth:520,alignSelf:'center'},title:{fontSize:24,color:C.ink,fontFamily:'PlusJakartaSans_700Bold'},label:{fontSize:14,color:C.inkSoft},input:{fontSize:16,padding:14,borderWidth:1,borderColor:C.line,borderRadius:14,color:C.ink,backgroundColor:C.paper},button:{backgroundColor:C.violet,padding:16,borderRadius:14,alignItems:'center',flexDirection:'row',justifyContent:'center',gap:8},white:{color:C.onAccent,fontWeight:'700'},linkRow:{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',gap:3},link:{color:C.violet,fontSize:14,padding:5},dangerLink:{color:C.danger,fontSize:14,padding:5},error:{color:C.danger,fontSize:14}});
+const make_s = (C: ReturnType<typeof useColors>) => StyleSheet.create({card:{...claySurface(C,3),padding:24,borderRadius:24,gap:14,width:'100%',maxWidth:520,alignSelf:'center'},title:{fontSize:24,color:C.ink,fontFamily:'PlusJakartaSans_700Bold'},label:{fontSize:14,color:C.inkSoft},input:{fontSize:16,padding:14,borderWidth:1,borderColor:C.line,borderRadius:14,color:C.ink,backgroundColor:C.paper},button:{backgroundColor:C.violet,padding:16,borderRadius:14,alignItems:'center',flexDirection:'row',justifyContent:'center',gap:8},white:{color:C.onAccent,fontWeight:'700'},linkRow:{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',gap:3},link:{color:C.violet,fontSize:14,padding:5},dangerLink:{color:C.danger,fontSize:14,padding:5},error:{color:C.danger,fontSize:14}});
