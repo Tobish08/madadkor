@@ -16,7 +16,7 @@ The web build includes the Madadkor project URL and a browser publishable key. T
 
 In Supabase Auth URL Configuration, add the deployed site's root URL with a trailing slash and the same URL with `?auth=recovery` to Redirect URLs. Keep any existing local and Android callback entries. On a dedicated project, set Site URL to the primary hosted origin. Users should request a fresh confirmation or reset email after the change.
 
-Keep the service-role key and Groq key in Supabase. The `migration-assistant` Edge Function reads its Groq key from Edge Function secrets.
+Keep the service-role key and Groq key in Supabase. The `migration-assistant` Edge Function reads its Groq key from the `GROQ_BACKUP_API_KEY` Edge Function secret.
 
 ## Run
 
