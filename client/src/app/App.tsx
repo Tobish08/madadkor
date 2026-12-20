@@ -27,7 +27,6 @@ function AppContent() {
  const [fontsLoaded,fontError] = useFonts({PlusJakartaSans_400Regular,PlusJakartaSans_600SemiBold,PlusJakartaSans_700Bold,PlusJakartaSans_800ExtraBold});
  const [session,setSession]=useState<Session|null>(null);
  const [guest,setGuest]=useState(false);
- const [demo,setDemo]=useState(false);
  const [guestReady,setGuestReady]=useState(false);
  const [initializing,setInitializing]=useState(Boolean(supabase));
  const [recovery,setRecovery]=useState(false);
@@ -108,7 +107,6 @@ function AppContent() {
  const isGuest=session?.user?Boolean(session.user.is_anonymous):guest;
  async function enterGuest(){
   try{
-   setDemo(false);
    await setDeviceValue(guestSessionKey,'1');
    setGuest(true);
    setError('');
@@ -119,16 +117,15 @@ function AppContent() {
   }
   catch(error){setError(error instanceof Error?error.message:'Could not save the guest session. Please try again.')}
  }
- function enterDemo(){setError('');setDemo(true)}
  async function leave(){try{await signOut();await removeDeviceValue(guestSessionKey);setGuest(false);setRecovery(false)}catch(error){setError((error as Error).message)}}
  const ready=(fontsLoaded||Boolean(fontError))&&!initializing&&guestReady;
  return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:C.paper}}>
   <WebMotion/><StatusBar style={preferences.theme==='dark'?'light':'dark'}/>
   {ready&&!!error&&<Text accessibilityRole="alert" onPress={()=>setError('')} style={{color:C.danger,padding:12}}>{error} ×</Text>}
-  {ready&&<MotionView key={recovery?'recovery':session?'workspace':demo?'demo':isGuest?'guest':'welcome'} style={{flex:1,minHeight:0}}>
+  {ready&&<MotionView key={recovery?'recovery':session?'workspace':isGuest?'guest':'welcome'} style={{flex:1,minHeight:0}}>
   {recovery&&session?<View style={{flex:1,justifyContent:'center',padding:20}}><AccountPanel language={language} recovery onDone={()=>setRecovery(false)} onSignOut={leave}/></View>
-   :session||guest||demo?<MainScreen key={session?.user.id||'guest'} language={language} onLanguage={setLanguage} onSignOut={demo?()=>setDemo(false):leave} onAccountDeleted={()=>{setGuest(false);setDemo(false);setRecovery(false);setSession(null);setError('')}} guest={isGuest} demo={demo} userId={demo?undefined:session?.user.id} displayName={demo?'DEMO':displayName}/>
-   :<AuthScreen language={language} onLanguage={setLanguage} onGuest={enterGuest} onDemo={enterDemo} onMessage={setError}/>}
+   :session||guest?<MainScreen key={session?.user.id||'guest'} language={language} onLanguage={setLanguage} onSignOut={leave} onAccountDeleted={()=>{setGuest(false);setRecovery(false);setSession(null);setError('')}} guest={isGuest} userId={session?.user.id} displayName={displayName}/>
+   :<AuthScreen language={language} onLanguage={setLanguage} onGuest={enterGuest} onMessage={setError}/>}
   </MotionView>}
  </SafeAreaView>
  <LaunchScreen ready={ready}/>

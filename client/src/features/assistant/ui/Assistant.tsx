@@ -21,16 +21,6 @@ import { getDeviceValue, setDeviceValue } from '../../../shared/lib/deviceStorag
 
 type Message={role:'assistant'|'user';text:string};
 type GuestChat={id:string;title:string;messages:Message[]};
-const DEMO_ASSISTANT_MESSAGES:Record<Lang,Message[]> = {
- en:[{role:'user',text:'A recruiter asks for a fee before giving me a contract. What should I do?'},{role:'assistant',text:'Treat an upfront recruitment fee as a warning sign. Do not send money or original documents. Verify the employer and recruiter through official channels, request a written contract, and check visa requirements with the destination country’s government.'}],
- ru:[{role:'user',text:'Посредник просит оплату до договора. Что делать?'},{role:'assistant',text:'Требование предоплаты за трудоустройство — повод насторожиться. Не отправляйте деньги и оригиналы документов. Проверьте работодателя по официальным источникам, запросите письменный договор и уточните правила визы на государственном сайте.'}],
- tj:[{role:'user',text:'Миёнарав пеш аз шартнома пул талаб мекунад. Чӣ кор кунам?'},{role:'assistant',text:'Пешпардохт барои пайдо кардани кор метавонад нишонаи хатар бошад. Пул ё асли ҳуҷҷатҳоро нафиристед. Корфарморо аз манбаъҳои расмӣ санҷед, шартномаи хаттӣ талаб кунед ва қоидаҳои раводидро дар сомонаи давлатӣ бинед.'}],
-};
-const DEMO_REVIEW_MESSAGES:Record<Lang,Message[]> = {
- en:[{role:'user',text:'Sample offer: pay a recruitment fee before receiving a written contract.'},{role:'assistant',text:'Demo assessment: this is a warning sign, not proof of fraud. Do not pay upfront. Verify the employer independently, ask for a written contract with clear pay and deductions, and confirm visa rules with official authorities.'}],
- ru:[{role:'user',text:'Пример предложения: оплатить посреднику до получения договора.'},{role:'assistant',text:'Демо-оценка: это тревожный признак, но не доказательство мошенничества. Не платите заранее. Самостоятельно проверьте работодателя, запросите договор с условиями оплаты и уточните правила визы у официальных органов.'}],
- tj:[{role:'user',text:'Намунаи пешниҳод: пеш аз гирифтани шартнома ба миёнарав пул додан.'},{role:'assistant',text:'Арзёбии демо: ин нишонаи нигаронӣ аст, аммо далели қаллобӣ нест. Пешакӣ пул надиҳед. Корфарморо мустақилона санҷед, шартномаи хаттиро талаб кунед ва қоидаҳои раводидро аз мақоми расмӣ муайян намоед.'}],
-};
 function isGuestMessage(value:unknown):value is Message{
  return typeof value==='object'&&value!==null&&'role' in value&&'text' in value&&
   (value.role==='assistant'||value.role==='user')&&typeof value.text==='string';
@@ -40,7 +30,7 @@ function isGuestChat(value:unknown):value is GuestChat{
   typeof value.id==='string'&&typeof value.title==='string'&&Array.isArray(value.messages)&&value.messages.every(isGuestMessage);
 }
 
-export default function Assistant({language,userId,guest,review=false,demo=false,onLogin}:{language:Lang;userId?:string;guest:boolean;review?:boolean;demo?:boolean;onLogin:()=>void}){
+export default function Assistant({language,userId,guest,review=false,onLogin}:{language:Lang;userId?:string;guest:boolean;review?:boolean;onLogin:()=>void}){
  const [preparing,setPreparing]=useState(false);
  const C = useColors();
  const extra = make_extra(C);
@@ -49,7 +39,7 @@ export default function Assistant({language,userId,guest,review=false,demo=false
  const [drawerProgress]=useState(()=>new Animated.Value(0));
  const drawerTranslate=drawerProgress.interpolate({inputRange:[0,1],outputRange:[-24,0]});
 
- const [messages,setMessages]=useState<Message[]>(()=>demo?(review?DEMO_REVIEW_MESSAGES[language]:DEMO_ASSISTANT_MESSAGES[language]):[]);
+ const [messages,setMessages]=useState<Message[]>([]);
  const [outgoing,setOutgoing]=useState<string|null>(null);
  const [thinking,setThinking]=useState(false);
  const [question,setQuestionState]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [image,setImage]=useState<{base64:string;mime:string;uri:string;kind?:'video'}|null>(null);const [recording,setRecording]=useState(false);const recorder=useAudioRecorder(RecordingPresets.HIGH_QUALITY);const chatRef=useRef<ComponentRef<typeof ScrollView>>(null);
@@ -440,15 +430,14 @@ export default function Assistant({language,userId,guest,review=false,demo=false
            {isReading&&<IconButton icon="stop-circle-outline" label={words.stop} onPress={()=>{void stopReading()}}/>}
            <IconButton icon="plus" label={words.newChat} disabled={!userId||busy||recording||recordBusy} onPress={()=>chooseChat(null)}/>
          </View>
-         {demo ? <>{transcript}<View style={{padding:14,borderTopWidth:1,borderColor:C.line}}><Text style={styles.profileHint}>{({en:'Sample conversation only. No live AI request or data saving occurs in demo mode.',ru:'Пример беседы. В демо-режиме запросы к ИИ не отправляются, данные не сохраняются.',tj:'Намунаи суҳбат. Дар демо дархост ба ИИ фиристода намешавад ва маълумот сабт намегардад.'})[language]}</Text></View></> :
-          userId ? <>{transcript}{composer}</> :
+         {userId ? <>{transcript}{composer}</> :
            <View style={{flex:1,justifyContent:'center',padding:20,maxWidth:600,width:'100%',alignSelf:'center'}}>
              <Text style={styles.profileHint}>{review?offerHint:value('assistantSub',language)}</Text>
              <TouchableOpacity accessibilityRole="button" onPress={onLogin} style={styles.recommendButton}>
                <Text style={styles.recommendText}>{words.login}</Text>
              </TouchableOpacity>
            </View>
-          }
+         }
        </KeyboardAvoidingView>
        {historyMounted && (
          <View style={StyleSheet.absoluteFill}>

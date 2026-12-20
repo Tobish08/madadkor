@@ -27,23 +27,10 @@ const sidebarTabs = ['plan', 'jobs', 'check', 'ask', 'community', 'chats', 'sos'
 type Tab = typeof sidebarTabs[number];
 const postLabels = {en:'Posts',ru:'Публикации',tj:'Навиштаҳо'};
 const chatLabels = {en:'Chats',ru:'Чаты',tj:'Суҳбатҳо'};
-const createDemoProfile=(language:Lang):MigrationProfile=>({
- en:{education:'Vocational training',skills:'Electrical maintenance',workType:'Full-time',languages:'Tajik, Russian',timeline:'Within 3 months',budget:'1500',citizenship:'Tajikistan',residence:'Tajikistan'},
- ru:{education:'Профессиональное обучение',skills:'Электромонтаж и обслуживание',workType:'Полная занятость',languages:'Таджикский, русский',timeline:'В течение 3 месяцев',budget:'1500',citizenship:'Таджикистан',residence:'Таджикистан'},
- tj:{education:'Омӯзиши касбӣ',skills:'Насби барқ ва хизматрасонӣ',workType:'Кори доимӣ',languages:'Тоҷикӣ, русӣ',timeline:'Дар давоми 3 моҳ',budget:'1500',citizenship:'Тоҷикистон',residence:'Тоҷикистон'},
-}[language]);
-const createDemoDiscovery=(language:Lang)=>{
- const copy={
-  en:{destination:'Germany (sample)',reason:'Illustrative result to show how destination matches appear. This is not a live recommendation.',job:'Warehouse assistant (sample)',employer:'Example employer',summary:'Fictional listing for demonstration only. No application link or real vacancy.',note:'Demo content only — not a current job listing or immigration assessment.'},
-  ru:{destination:'Германия (пример)',reason:'Пример отображения подходящего направления. Это не актуальная рекомендация.',job:'Помощник на складе (пример)',employer:'Условный работодатель',summary:'Вымышленная вакансия только для демонстрации. Реального объявления нет.',note:'Демо-данные — не актуальная вакансия и не оценка права на переезд.'},
-  tj:{destination:'Олмон (намуна)',reason:'Намунаи нишон додани кишвари мувофиқ. Ин тавсияи ҷорӣ нест.',job:'Ёрдамчии анбор (намуна)',employer:'Корфармои намунавӣ',summary:'Эълони сохта танҳо барои намоиш. Ҷойи кори воқеӣ нест.',note:'Маълумоти демо — на эълони ҷорӣ ва на арзёбии муҳоҷират.'},
- }[language];
- return {destination:{name:copy.destination,reason:copy.reason,difficulty:2,difficulty_reason:copy.reason,guide:[]},jobs:[{title:copy.job,employer:copy.employer,country:copy.destination,summary:copy.summary}],note:copy.note};
-};
-type Props = { language: Lang; onLanguage: (lang:Lang)=>void; onSignOut:()=>void; onAccountDeleted:()=>void; guest: boolean; demo?:boolean; userId?:string; displayName?:string };
+type Props = { language: Lang; onLanguage: (lang:Lang)=>void; onSignOut:()=>void; onAccountDeleted:()=>void; guest: boolean; userId?:string; displayName?:string };
 
 
-export default function MainScreen({language,onLanguage,onSignOut,onAccountDeleted,guest,demo=false,userId,displayName}:Props){
+export default function MainScreen({language,onLanguage,onSignOut,onAccountDeleted,guest,userId,displayName}:Props){
  const C = useColors();
  const hero = make_hero(C);
  const desktop = make_desktop(C);
@@ -88,14 +75,11 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const accountSectionLabel={en:'ACCOUNT',ru:'АККАУНТ',tj:'ҲИСОБ'}[t];
   const showToast=(message:string,isError=false)=>{setToast(message);setToastError(isError)};
   const accountUserId=guest?undefined:userId;
-  const displayedProfile=demo?createDemoProfile(t):profile;
-  const displayedDiscovery=demo?createDemoDiscovery(t):discovery;
   const showGuestAiUnavailable=()=>showToast(t==='ru'?'Включите анонимный вход в настройках Supabase.':t==='tj'?'Дар танзимоти Supabase воридшавии беномро фаъол кунед.':'Enable anonymous sign-ins in Supabase.',true);
   const navigateTab=(next:Tab)=>{
     setMoreOpen(false);setAccountOpen(false);setSettingsOpen(false);setEditPublic(false);setInitialPeer(undefined);setTab(next);
   };
   useEffect(()=>{
-    if(demo)return;
     if(guest){
       let active=true;
       void loadGuestPlan().then(({profile:savedProfile,budget,discovery:savedDiscovery})=>{
@@ -107,15 +91,14 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
       return ()=>{active=false};
     }
     if(userId)void loadPlan(userId).then(({profile:savedProfile,budget,discovery:savedDiscovery})=>{setProfile(v=>({...v,...savedProfile,budget:budget!==null?String(budget):v.budget}));if(savedDiscovery)setDiscovery(savedDiscovery)}).catch(()=>showToast('Could not load your plan. Please retry.',true));
-  },[guest,userId,demo]);
+  },[guest,userId]);
   useEffect(()=>{
-    if(!guest||demo||!guestPlanReady)return;
+    if(!guest||!guestPlanReady)return;
     const timer=setTimeout(()=>{void saveGuestPlan(discovery?.destination?.name??'',t,profile,discovery).catch(error=>{setToast(error instanceof Error?error.message:'Could not save the guest plan.');setToastError(true)})},400);
     return ()=>clearTimeout(timer);
-  },[guest,guestPlanReady,profile,discovery,t,demo]);
-  const recommend=async()=>{if(demo||recommending)return;if(!userId){showToast(guest?(t==='ru'?'Онлайн-ИИ гостя недоступен. Включите анонимный вход в Supabase.':'Guest AI is unavailable. Enable anonymous sign-ins in Supabase.'):(t==='ru'?'Для ИИ-рекомендаций войдите в аккаунт.':t==='tj'?'Барои тавсияҳои зеҳни сунъӣ ба ҳисоб ворид шавед.':'Sign in to get AI recommendations.'),true);return}if(!Number.isFinite(Number(profile.budget))||Number(profile.budget)<0){showToast('Enter a valid budget of 0 or more.',true);return}if(!profile.education.trim()||!profile.skills.trim()||!profile.budget.trim()||!profile.timeline.trim()){showToast(language==='ru'?'Заполните образование, навыки, бюджет и срок поездки.':language==='tj'?'Маълумот, малака, буҷа ва вақти сафарро пур кунед.':'Fill education, skills, budget, and travel timing first.',true);return}if(!supabase){showToast('Connect Supabase to get AI recommendations.',true);return}setRecommending(true);try{const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{action:'discover',language,profile}});setRecommending(false);if(error){showToast(await getFunctionErrorMessage(error),true);return}setDiscovery(data);}catch(error){showToast(error instanceof Error?error.message:'Search failed. Please retry.',true)}finally{setRecommending(false)}};
+  },[guest,guestPlanReady,profile,discovery,t]);
+  const recommend=async()=>{if(recommending)return;if(!userId){showToast(guest?(t==='ru'?'Онлайн-ИИ гостя недоступен. Включите анонимный вход в Supabase.':'Guest AI is unavailable. Enable anonymous sign-ins in Supabase.'):(t==='ru'?'Для ИИ-рекомендаций войдите в аккаунт.':t==='tj'?'Барои тавсияҳои зеҳни сунъӣ ба ҳисоб ворид шавед.':'Sign in to get AI recommendations.'),true);return}if(!Number.isFinite(Number(profile.budget))||Number(profile.budget)<0){showToast('Enter a valid budget of 0 or more.',true);return}if(!profile.education.trim()||!profile.skills.trim()||!profile.budget.trim()||!profile.timeline.trim()){showToast(language==='ru'?'Заполните образование, навыки, бюджет и срок поездки.':language==='tj'?'Маълумот, малака, буҷа ва вақти сафарро пур кунед.':'Fill education, skills, budget, and travel timing first.',true);return}if(!supabase){showToast('Connect Supabase to get AI recommendations.',true);return}setRecommending(true);try{const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{action:'discover',language,profile}});setRecommending(false);if(error){showToast(await getFunctionErrorMessage(error),true);return}setDiscovery(data);}catch(error){showToast(error instanceof Error?error.message:'Search failed. Please retry.',true)}finally{setRecommending(false)}};
   const save=async()=>{
-    if(demo)return;
     if(guest){
       try{
         await saveGuestPlan(discovery?.destination?.name??'',t,profile,discovery);
@@ -164,7 +147,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
       }
     </TouchableOpacity>
   })}
-    {sidePanel&&!demo&&<>
+    {sidePanel&&<>
     <View style={{flex:1,minHeight:12}}/>
       <View style={[desktop.sidebarSeparator,{height:1,marginVertical:8}]}/>
       <Text style={[desktop.sidebarSection, {fontFamily:'PlusJakartaSans_700Bold',fontSize:10,letterSpacing:1.2,paddingHorizontal:12}]}>{accountSectionLabel}</Text>
@@ -173,12 +156,11 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
     </>}
   </View>;
   return <View style={styles.root}>
-    {demo&&<View style={{minHeight:44,paddingHorizontal:14,paddingVertical:8,backgroundColor:C.violetLight,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10}}><Text style={{flex:1,color:C.violet,fontFamily:'PlusJakartaSans_700Bold',fontSize:12}}>{({en:'DEMO · SAMPLE DATA · READ ONLY',ru:'ДЕМО · ПРИМЕРЫ ДАННЫХ · ТОЛЬКО ПРОСМОТР',tj:'ДЕМО · НАМУНА · ТАНҲО ТАМОШО'})[t]}</Text><TouchableOpacity accessibilityRole="button" onPress={onSignOut} style={{padding:8}}><Text style={{color:C.violet,fontFamily:'PlusJakartaSans_700Bold',fontSize:13}}>{({en:'Exit demo',ru:'Выйти',tj:'Баромадан'})[t]}</Text></TouchableOpacity></View>}
     {wide?<View style={[styles.desktopTop,desktop.header]}><View style={styles.brand}><TouchableOpacity accessibilityRole="button" accessibilityLabel={sidebarToggleLabel} accessibilityState={{expanded:!sidebarCollapsed}} onPress={()=>setSidebarCollapsed(v=>!v)} style={{padding:8}}><MaterialCommunityIcons name="menu" size={25} color={C.ink}/></TouchableOpacity><Logo/><View style={styles.topline}/><Text style={[styles.routeTag,desktop.routeTag]}>{value('brandLine',t)}</Text></View><View style={styles.headerRight}><Notifications userId={accountUserId} language={t} onOpen={openMessage}/><ThemeSwitch/><Text style={[styles.syncLabel,desktop.memberBadge]}>{guest?(t==='ru'?'ГОСТЕВОЙ РЕЖИМ':t==='en'?'GUEST MODE':'МЕҲМОНИ'):displayName?.toUpperCase()||'MADADKOR MEMBER'}</Text></View></View>:<View style={styles.mobileTop}><View style={styles.brand}><Logo compact={width<400}/></View><View style={styles.headerRight}><Notifications userId={accountUserId} language={t} onOpen={openMessage}/></View></View>}
     <View style={[styles.body,wide&&styles.bodyWide]}>
       {wide&&<View nativeID={sidebarCollapsed?'sidebar-collapsed':'sidebar-expanded'} accessibilityElementsHidden={sidebarCollapsed} aria-hidden={sidebarCollapsed} style={{width:sidebarCollapsed?0:224,overflow:'hidden'}}>{!sidebarCollapsed&&<ScrollView style={desktop.sidebarScroll} contentContainerStyle={desktop.sidebarContent}>{nav(true)}</ScrollView>}</View>}
-      {aiOpen ? <Assistant key={tab+userId} review={tab==='check'} language={t} userId={userId} guest={guest} demo={demo} onLogin={guest?showGuestAiUnavailable:onSignOut}/> : <ScrollView style={styles.scroll} contentContainerStyle={[styles.page,wide&&styles.pageWide,wide&&desktop.page,{paddingBottom:wide?40:24}]} keyboardShouldPersistTaps="handled">
-       <MotionView nativeID="workspace-page" key={settingsOpen?'settings':accountOpen?'account':moreOpen?'more':tab}>{moreOpen?<MoreScreen language={t} demo={demo} onSelect={key=>key==='profile'?openProfile():key==='settings'?openSettings():navigateTab(key)}/>:settingsOpen?<SettingsPanel language={t} onLanguage={onLanguage} userId={accountUserId} onAccountDeleted={onAccountDeleted}/>:accountOpen?<View style={{gap:14,width:'100%',maxWidth:600,alignSelf:'center'}}>
+      {aiOpen ? <Assistant key={tab+userId} review={tab==='check'} language={t} userId={userId} guest={guest} onLogin={guest?showGuestAiUnavailable:onSignOut}/> : <ScrollView style={styles.scroll} contentContainerStyle={[styles.page,wide&&styles.pageWide,wide&&desktop.page,{paddingBottom:wide?40:24}]} keyboardShouldPersistTaps="handled">
+       <MotionView nativeID="workspace-page" key={settingsOpen?'settings':accountOpen?'account':moreOpen?'more':tab}>{moreOpen?<MoreScreen language={t} onSelect={key=>key==='profile'?openProfile():key==='settings'?openSettings():navigateTab(key)}/>:settingsOpen?<SettingsPanel language={t} onLanguage={onLanguage} userId={accountUserId} onAccountDeleted={onAccountDeleted}/>:accountOpen?<View style={{gap:14,width:'100%',maxWidth:600,alignSelf:'center'}}>
          {guest ? <View style={styles.profileCard}><Text style={styles.sectionTitle}>{profileLabel}</Text><TouchableOpacity onPress={onSignOut} style={styles.recommendButton}><Text style={styles.recommendText}>{({en:'Sign in or create an account',ru:'Войти или создать аккаунт',tj:'Ворид шавед ё ҳисоб созед'})[t]}</Text></TouchableOpacity></View>
          : editPublic ? <>
            <TouchableOpacity accessibilityRole="button" onPress={()=>setEditPublic(false)}><Text style={styles.changeLinkText}>← {profileLabel}</Text></TouchableOpacity>
@@ -195,12 +177,12 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
                   ? wide ? (tab==='chats'?chatLabels:postLabels)[t] : {en:'Community',ru:'Сообщество',tj:'Ҷомеа'}[t]
                   : value('sosTitle',t)}
           </Text>
-          {tab==='plan'&&<Text style={[styles.pageSub,hero.subtitle]}>{demo?({en:'Sample plan and recommendation — not live AI results.',ru:'Пример плана и рекомендации — не результат работы ИИ.',tj:'Намунаи нақша ва тавсия — натиҷаи воқеии ИИ нест.'})[t]:value('plannerIntro',t)}</Text>}
+          {tab==='plan'&&<Text style={[styles.pageSub,hero.subtitle]}>{value('plannerIntro',t)}</Text>}
         </View>
         {toast!==''&&<TouchableOpacity nativeID="app-notice" onPress={()=>setToast('')} style={[styles.toast,toastError&&styles.toastError]}><Text style={[styles.toastText,toastError&&styles.toastTextError]}>{toast}　×</Text></TouchableOpacity>}
-        {tab==='plan'&&<Planner language={t} onSave={save} profile={displayedProfile} onProfile={setProfile} onRecommend={recommend} discovery={displayedDiscovery} busy={recommending} demo={demo}/>}
-        {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} guest={guest} demo={demo} profile={displayedProfile} result={displayedDiscovery} onSearch={recommend} onLogin={guest?showGuestAiUnavailable:onSignOut} busy={recommending}/>}
-        {socialOpen&&(demo?<DemoSocial language={t} chats={tab==='chats'}/>:<SocialHub key={initialPeer||tab} initialSection={tab==='chats'?'chats':'news'} showTabs={!wide} initialPeer={initialPeer} onProfile={()=>openProfile(true)} language={t} displayName={displayName} userId={accountUserId} onLogin={onSignOut}/>)}
+        {tab==='plan'&&<Planner language={t} onSave={save} profile={profile} onProfile={setProfile} onRecommend={recommend} discovery={discovery} busy={recommending}/>}
+        {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} guest={guest} profile={profile} result={discovery} onSearch={recommend} onLogin={guest?showGuestAiUnavailable:onSignOut} busy={recommending}/>}
+        {socialOpen&&<SocialHub key={initialPeer||tab} initialSection={tab==='chats'?'chats':'news'} showTabs={!wide} initialPeer={initialPeer} onProfile={()=>openProfile(true)} language={t} displayName={displayName} userId={accountUserId} onLogin={onSignOut}/>}
         {tab==='sos'&&<Sos language={t}/>}
        </>}</MotionView>
       </ScrollView>}
@@ -210,7 +192,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   </View>
 }
 
-function MoreScreen({language,demo=false,onSelect}:{language:Lang;demo?:boolean;onSelect:(key:'check'|'community'|'profile'|'settings'|'downloads')=>void}){
+function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'community'|'profile'|'settings'|'downloads')=>void}){
  const C=useColors();
  const styles=useScreenStyles();
  const words={
@@ -225,7 +207,7 @@ function MoreScreen({language,demo=false,onSelect}:{language:Lang;demo?:boolean;
   {key:'downloads' as const,label:appsLabels[language],description:downloadsDescription,icon:'download-outline' as const},
   {key:'profile' as const,label:{en:'Profile',ru:'Профиль',tj:'Профил'}[language],description:words.profile,icon:'account-circle-outline' as const},
   {key:'settings' as const,label:{en:'Settings',ru:'Настройки',tj:'Танзимот'}[language],description:words.settings,icon:'cog-outline' as const},
- ].filter(option=>!demo||!['profile','settings'].includes(option.key));
+ ];
  return <View style={{gap:14}}>
   <Text role="heading" aria-level={1} style={[styles.pageTitle,{fontSize:26,lineHeight:34,marginTop:0}]}>{words.title}</Text>
   <View style={{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:14,overflow:'hidden'}}>
@@ -241,7 +223,7 @@ function MoreScreen({language,demo=false,onSelect}:{language:Lang;demo?:boolean;
  </View>;
 }
 
-function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy,demo=false}:{language:Lang;onSave:()=>void;profile:MigrationProfile;onProfile:(p:MigrationProfile)=>void;onRecommend:()=>void;discovery:any|null;busy:boolean;demo?:boolean}){
+function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:{language:Lang;onSave:()=>void;profile:MigrationProfile;onProfile:(p:MigrationProfile)=>void;onRecommend:()=>void;discovery:any|null;busy:boolean}){
  const C = useColors();
  const styles = useScreenStyles();
 
@@ -278,67 +260,19 @@ function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy,d
     <View style={styles.formGrid}>
       {fields.map(([key,label,placeholder])=><View key={key} style={[styles.formField,width>=720&&styles.formFieldHalf]}>
         <Text style={styles.profileLabel}>{label}</Text>
-        <TextInput accessibilityLabel={label} editable={!demo} keyboardType={key==='budget'?'numeric':'default'}
+        <TextInput accessibilityLabel={label} keyboardType={key==='budget'?'numeric':'default'}
           value={profile[key]} onChangeText={v=>onProfile({...profile,[key]:v})}
           placeholder={placeholder} placeholderTextColor={C.muted} style={styles.profileInput}/>
       </View>)}
     </View>
    </View>)}
-   {!demo&&<TouchableOpacity accessibilityRole="button" onPress={onRecommend} disabled={busy} style={[styles.recommendButton,{marginTop:0},busy&&styles.recommendButtonBusy]}><Text style={styles.recommendText}>{busy?words.busy:words.button}</Text></TouchableOpacity>}
-   <Text style={[styles.formFootnote,{marginTop:0}]}>{demo?({en:'Sample profile shown for demonstration.',ru:'Пример профиля для демонстрации.',tj:'Намунаи профил барои намоиш.'})[language]:<><MaterialCommunityIcons name="lock-outline" size={13} color={C.muted}/>　{language==='ru'?'Не указывайте номер паспорта или другие документы.':language==='tj'?'Рақами шиноснома ё маълумоти ҳуҷҷатҳоро нанависед.':'Don’t enter passport numbers or identity documents.'}</>}</Text>
+   <TouchableOpacity accessibilityRole="button" onPress={onRecommend} disabled={busy} style={[styles.recommendButton,{marginTop:0},busy&&styles.recommendButtonBusy]}><Text style={styles.recommendText}>{busy?words.busy:words.button}</Text></TouchableOpacity>
+   <Text style={[styles.formFootnote,{marginTop:0}]}><MaterialCommunityIcons name="lock-outline" size={13} color={C.muted}/>　{language==='ru'?'Не указывайте номер паспорта или другие документы.':language==='tj'?'Рақами шиноснома ё маълумоти ҳуҷҷатҳоро нанависед.':'Don’t enter passport numbers or identity documents.'}</Text>
   </View>
   {!busy&&!destination&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
-  {destination&&<View nativeID="destination-result" style={styles.profileCard}>
-    <Text style={styles.cardKicker}>{words.match}</Text>
-    <Text style={styles.destinationName}>{destination.name}</Text>
-    <Text style={styles.profileHint}>{destination.reason}</Text>
-    {!demo&&<DifficultyRating language={language} assessment={destination}/>}
-    {destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}
-    {destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}
-    {!demo&&<VisaGuide language={language} guide={destination.guide}/>}
-    {Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}
-    {Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}
-    <Text style={styles.legalNote}>{discovery.note||words.safety}</Text>
-    {!demo&&<TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity>}
-  </View>}
+  {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/>{destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}{destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}<VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{discovery.note||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
 
  </View>
-}
-
-function DemoSocial({language,chats}:{language:Lang;chats:boolean}){
- const C=useColors();
- const styles=useScreenStyles();
- const copy={
-  en:{title:chats?'Sample chats':'Sample community posts',notice:'Read-only examples. No real people, messages or posts are shown.',items:chats?[
-   ['Sample conversation','This preview shows where account-based messages appear.'],
-   ['Safety checklist','Verify employers and never pay a recruiter to secure a job.'],
-  ]:[
-   ['Before accepting an offer','Check the employer, written contract, pay and fees using official sources.'],
-   ['Preparing to travel','Keep copies of documents and confirm visa requirements with the relevant authority.'],
-  ]},
-  ru:{title:chats?'Примеры чатов':'Примеры публикаций',notice:'Только просмотр. Реальные люди, сообщения и публикации не используются.',items:chats?[
-   ['Пример переписки','Так выглядят сообщения, доступные после входа в аккаунт.'],
-   ['Проверка безопасности','Проверьте работодателя и не платите посреднику за обещание работы.'],
-  ]:[
-   ['Перед принятием предложения','Проверьте работодателя, договор, зарплату и сборы по официальным источникам.'],
-   ['Подготовка к поездке','Сохраните копии документов и уточните правила визы в официальном ведомстве.'],
-  ]},
-  tj:{title:chats?'Намунаи суҳбатҳо':'Намунаи навиштаҳо',notice:'Танҳо тамошо. Паём ё навиштаи одамони воқеӣ нишон дода намешавад.',items:chats?[
-   ['Суҳбати намунавӣ','Ин ҷо паёмҳои хусусии дастрас баъд аз ворид шудан нишон дода мешаванд.'],
-   ['Рӯйхати бехатарӣ','Корфарморо санҷед ва барои ваъдаи кор ба миёнарав пул надиҳед.'],
-  ]:[
-   ['Пеш аз қабули пешниҳод','Корфармо, шартнома, музд ва пардохтҳоро аз манбаъҳои расмӣ санҷед.'],
-   ['Омодагӣ ба сафар','Нусхаи ҳуҷҷатҳоро нигоҳ доред ва талаботи раводидро аз мақоми расмӣ пурсед.'],
-  ]},
- }[language];
- return <View style={{gap:12}}>
-  <Text style={styles.profileHint}>{copy.notice}</Text>
-  {copy.items.map(([title,body])=><View key={title} style={[styles.profileCard,{marginTop:0,gap:8}]}>
-   <Text style={styles.sectionTitle}>{title}</Text>
-   <Text style={styles.profileHint}>{body}</Text>
-  </View>)}
-  <Text style={{color:C.muted,fontSize:12,textAlign:'center'}}>{copy.title}</Text>
- </View>;
 }
 
 function Sos({language}:{language:Lang}){

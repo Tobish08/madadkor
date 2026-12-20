@@ -15,8 +15,8 @@ const semibold = 'PlusJakartaSans_600SemiBold';
 const bold = 'PlusJakartaSans_700Bold';
 const heavy = 'PlusJakartaSans_800ExtraBold';
 
-type Props = { language: Lang; onLanguage:(lang:Lang)=>void; onGuest: () => void; onDemo:()=>void; onMessage: (message: string) => void };
-export default function AuthScreen({ language, onLanguage, onGuest, onDemo, onMessage }: Props) {
+type Props = { language: Lang; onLanguage:(lang:Lang)=>void; onGuest: () => void; onMessage: (message: string) => void };
+export default function AuthScreen({ language, onLanguage, onGuest, onMessage }: Props) {
  const C = useColors();
  const styles = make_styles(C);
 
@@ -141,11 +141,6 @@ export default function AuthScreen({ language, onLanguage, onGuest, onDemo, onMe
                 <Text role="heading" aria-level={1} style={styles.mobileTitle}>{heroTitle}</Text>
                 <Text style={styles.mobileSubtitle}>{heroSubtitle}</Text>
               </View>}
-            <TouchableOpacity accessibilityRole="button" onPress={onDemo} style={styles.demoButton}>
-              <MaterialCommunityIcons name="eye-outline" size={18} color={C.violet}/>
-              <Text style={styles.demoText}>{({en:'Explore the demo',ru:'Посмотреть демо',tj:'Тамошои намоиш'})[t]}</Text>
-            </TouchableOpacity>
-            <Text style={styles.demoNote}>{({en:'Sample data · read only · no account needed',ru:'Примеры данных · только просмотр · без аккаунта',tj:'Маълумоти намунавӣ · танҳо тамошо · бе ҳисоб'})[t]}</Text>
             {panel}
             <TouchableOpacity accessibilityRole="button" onPress={onGuest} style={styles.guestButton}>
               <Text style={styles.guestText}>{({en:'Continue as guest',ru:'Продолжить как гость',tj:'Ҳамчун меҳмон идома диҳед'})[t]}</Text>
@@ -223,7 +218,4 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   configNote:{fontFamily:font,color:C.muted,fontSize:14,lineHeight:20,marginTop:8,textAlign:'center'},
   guestButton:{alignSelf:'center',marginTop:14,paddingHorizontal:16,paddingVertical:13,flexDirection:'row',alignItems:'center',gap:8,borderRadius:15},
   guestText:{fontFamily:semibold,fontSize:14,color:C.violet},
-  demoButton:{alignSelf:'center',marginTop:18,minHeight:48,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,borderRadius:15,backgroundColor:C.violetLight},
-  demoText:{fontFamily:bold,fontSize:14,color:C.violet},
-  demoNote:{fontFamily:font,fontSize:12,color:C.muted,textAlign:'center',marginTop:5},
 });
