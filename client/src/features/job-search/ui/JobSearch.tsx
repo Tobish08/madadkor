@@ -17,15 +17,17 @@ export type Job = {
   requirements?: string;
   sponsorship?: string;
   url?: string;
+  match_rating?: number | null;
+  match_reason?: string;
 };
 
 const jobCopy = {
-  en: { salary: 'Salary', work_type: 'Work type', requirements: 'Requirements', sponsorship: 'Work permit support', open: 'Open original listing', matches: 'Matching jobs' },
-  ru: { salary: 'Зарплата', work_type: 'Формат работы', requirements: 'Требования', sponsorship: 'Помощь с разрешением на работу', open: 'Открыть вакансию', matches: 'Подходящие вакансии' },
-  tj: { salary: 'Маош', work_type: 'Навъи кор', requirements: 'Талабот', sponsorship: 'Кумак барои гирифтани иҷозати кор', open: 'Кушодани эълон', matches: 'Ҷойҳои кори мувофиқ' },
+  en: { rating: 'Profile match', noPay: 'Not listed', salary: 'Salary', work_type: 'Work type', requirements: 'Requirements', sponsorship: 'Work permit support', open: 'Open original listing', matches: 'Matching jobs' },
+  ru: { rating: 'Соответствие профилю', noPay: 'Не указана в объявлении', salary: 'Зарплата', work_type: 'Формат работы', requirements: 'Требования', sponsorship: 'Помощь с разрешением на работу', open: 'Открыть вакансию', matches: 'Подходящие вакансии' },
+  tj: { rating: 'Мувофиқат ба профил', noPay: 'Дар эълон нишон дода нашудааст', salary: 'Маош', work_type: 'Навъи кор', requirements: 'Талабот', sponsorship: 'Кумак барои гирифтани иҷозати кор', open: 'Кушодани эълон', matches: 'Ҷойҳои кори мувофиқ' },
 };
 
-const detailFields = ['salary', 'work_type', 'requirements', 'sponsorship'] as const;
+const detailFields = ['work_type', 'requirements', 'sponsorship'] as const;
 
 export function JobResults({ jobs, language, showHeading = false }: { jobs: Job[]; language: Lang; showHeading?: boolean }) {
   const C = useColors();
@@ -38,9 +40,18 @@ export function JobResults({ jobs, language, showHeading = false }: { jobs: Job[
     {jobs.map((job, index) => {
       const meta = [job.employer, job.country, job.posted].filter(Boolean).join(' · ');
       const url = job.url;
+      const rating = job.match_rating;
+      const hasRating = typeof rating === 'number' && Number.isInteger(rating) && rating >= 1 && rating <= 5;
       return <View nativeID={`job-${index}`} key={`${url}-${index}`} style={s.job}>
         <Text style={s.jobTitle}>{job.title}</Text>
         {!!meta && <Text style={s.employer}>{meta}</Text>}
+        {hasRating && <Text style={s.employer} accessibilityLabel={`${copy.rating} ${rating}/5`}>
+          {copy.rating} · {'★'.repeat(rating)}{'☆'.repeat(5 - rating)} {rating}/5
+        </Text>}
+        {hasRating && !!job.match_reason && <Text style={s.jobSummary}>{job.match_reason}</Text>}
+        <Text style={s.jobSummary}>
+          <Text style={s.detailLabel}>{copy.salary}: </Text>{(typeof job.salary === 'string' && job.salary.trim()) || copy.noPay}
+        </Text>
         {detailFields.map(field => {
           const detail = job[field];
           if (typeof detail !== 'string' || !detail.trim()) return null;

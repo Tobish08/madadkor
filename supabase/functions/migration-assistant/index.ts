@@ -17,7 +17,7 @@ const financeKinds = ['income', 'upfront', 'monthly'] as const;
 
 const guideTopics = ['route', 'eligibility', 'documents', 'application', 'fees', 'employment', 'arrival'] as const;
 
-function readDifficulty(value: unknown): number | null {
+function readFivePointScore(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
 }
 
@@ -149,8 +149,8 @@ Deno.serve(async (request: Request) => {
   try {
     if (isSearch) {
       const query = typeof body.query === 'string' ? body.query.slice(0, 180) : '';
-      const jobFields = '{"title":"","employer":"","country":"","summary":"","posted":"","salary":"","work_type":"","requirements":"","sponsorship":"","url":""}';
-      const jobDetails = 'For each listing, copy the URL exactly from the search results. Include salary with currency and pay period as published, work type, key requirements, and sponsorship only if the listing states it explicitly. Use empty strings for unavailable details.';
+      const jobFields = '{"title":"","employer":"","country":"","summary":"","posted":"","salary":"","work_type":"","requirements":"","sponsorship":"","match_rating":null,"match_reason":"","url":""}';
+      const jobDetails = 'For each listing, copy the URL exactly from the search results. Include salary with currency and pay period as published, work type, key requirements, and sponsorship only if the listing states it explicitly. Use empty strings for unavailable details. Rate each listing’s fit for this profile from 1 (poor fit) to 5 (strong fit) using relevant skills, language, preferred work type, timing, and explicitly stated applicant requirements. Explain the rating in one short sentence using evidence from the listing. Use null when evidence is insufficient. The rating measures job fit only and does not rate the website, employer reputation, or likelihood of visa approval.';
       const jobsPrompt = `${system}
 Call browser_search and find up to six currently open paid job listings relevant to this profile. Prioritize jobs matching the person's skills and preferred work type, and consider their languages, citizenship, and residence when assessing whether an international applicant can apply. Search worldwide, prioritizing original employer listings and public employment services.
 Use only listings that appear open now. Never invent a job, employer, salary, posting date, or permit sponsorship. ${jobDetails}
@@ -240,7 +240,18 @@ Additional job preference: ${JSON.stringify(query)}`;
         return action === 'jobs' ? json(fallback) : json({ ...fallback, destination: null, alternatives: [] });
       }
       const allow = (url: unknown) => typeof url === 'string' && found.has(url);
-      const jobs = Array.isArray(parsed.jobs) ? parsed.jobs.filter((job: { url?: unknown }) => allow(job?.url)).slice(0, 8) : [];
+      const jobs = Array.isArray(parsed.jobs)
+        ? parsed.jobs
+          .filter((job: Record<string, unknown> | null) => allow(job?.url))
+          .map((job: Record<string, unknown>) => {
+            const reason = typeof job.match_reason === 'string' ? job.match_reason.trim().slice(0, 300) : '';
+            const rating = reason ? readFivePointScore(job.match_rating) : null;
+            return { ...job, match_rating: rating, match_reason: rating === null ? '' : reason };
+          })
+          .sort((a: { match_rating: number | null }, b: { match_rating: number | null }) =>
+            (b.match_rating ?? 0) - (a.match_rating ?? 0))
+          .slice(0, 8)
+        : [];
       if (action === 'jobs') {
         return json({
           jobs,
@@ -258,7 +269,7 @@ Additional job preference: ${JSON.stringify(query)}`;
       });
       const alternatives = Array.isArray(parsed.alternatives)
         ? parsed.alternatives.filter((item: {name?: unknown} | null) => typeof item?.name === 'string').slice(0, 2)
-          .map((item: Record<string, unknown>) => ({ ...item, difficulty: readDifficulty(item.difficulty) }))
+          .map((item: Record<string, unknown>) => ({ ...item, difficulty: readFivePointScore(item.difficulty) }))
         : [];
       const finances = Array.isArray(parsed.destination?.finances)
         ? parsed.destination.finances.flatMap((entry: unknown) => {
@@ -271,7 +282,7 @@ Additional job preference: ${JSON.stringify(query)}`;
         }).slice(0, 9)
         : [];
       const destination = parsed.destination && typeof parsed.destination.name === 'string'
-        ? { ...parsed.destination, checks, guide, finances, difficulty: readDifficulty(parsed.destination.difficulty) }
+        ? { ...parsed.destination, checks, guide, finances, difficulty: readFivePointScore(parsed.destination.difficulty) }
         : null;
       return json({ destination, alternatives, jobs, sources: [...found.values()].slice(0, 18), note: String(parsed.note ?? '') || (jobs.length ? '' : words.noJobs) });
     }
