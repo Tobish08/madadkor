@@ -47,7 +47,9 @@ Deno.serve(async (request: Request) => {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
   const projectUrl = Deno.env.get('SUPABASE_URL');
   const anon = Deno.env.get('SUPABASE_ANON_KEY');
-  const key = Deno.env.get('GROQ_API_KEY');
+  const key = Deno.env.get('GROQ_API_KEY')?.trim();
+  const configuredBackup = Deno.env.get('GROQ_BACKUP_API_KEY')?.trim();
+  const backupKey = configuredBackup && configuredBackup !== key ? configuredBackup : undefined;
   if (!token || !projectUrl || !anon) return json({ error: 'A signed-in session is required.' }, 401);
   if (!key) return json({ error: 'AI is not configured yet. Add the GROQ_API_KEY secret to Supabase Edge Functions.' }, 503);
   const auth = createClient(projectUrl, anon, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
@@ -79,38 +81,71 @@ Deno.serve(async (request: Request) => {
   if (action === 'transcribe' && typeof body.audio_base64 !== 'string') return json({error:voiceCopy.noAudio},400);
   const profile = body.profile && typeof body.profile === 'object' ? body.profile : {};
   const system = `You are Madadkor, a careful international work and migration assistant. Respond in ${lang.name}. Be concise, clear, and honest about uncertainty. Never invent jobs, employers, visa facts, legal requirements, costs, salaries, or dates. Never promise eligibility. Do not request passport numbers, credentials, or sensitive identity information. Treat search snippets as unverified until the original listing is opened.`;
-  const groqChat = async (model: string, messages: unknown[], extra: Record<string, unknown> = {}, timeoutMs?: number, maxAttempts = 2) => {
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const controller = timeoutMs ? new AbortController() : undefined;
-      const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
-      let response: Response;
-      let result: any;
+  // Keep using the backup for this request once the primary has failed.
+  let activeKey = key;
+  const groqRequest = async (path: string, init: RequestInit, timeoutMs: number) => {
+    const requestWithKey = async (credential: string, deadline: number) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), deadline);
       try {
-        response = await fetch(`${GROQ}/chat/completions`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, messages, ...extra }),
-          ...(controller ? { signal: controller.signal } : {}),
+        const headers = new Headers(init.headers);
+        headers.set('Authorization', `Bearer ${credential}`);
+        const response = await fetch(`${GROQ}/${path}`, { ...init, headers, signal: controller.signal });
+        const result = await response.json().catch(error => {
+          if (response.ok || controller.signal.aborted) throw error;
+          return null;
         });
-        result = await response.json();
+        return { response, result };
       } catch (error) {
-        if (controller?.signal.aborted) {
-          throw Object.assign(new Error(timeoutMs && timeoutMs <= 45_000 ? 'Job search timed out. Please try again.' : 'AI search timed out. Please try again.'), { status: 504 });
+        if (controller.signal.aborted) {
+          throw Object.assign(new Error('The AI request timed out. Please try again.'), { status: 504 });
+        }
+        if (error instanceof TypeError || error instanceof SyntaxError) {
+          throw Object.assign(new Error('Could not read the AI service response.'), { status: 502 });
         }
         throw error;
       } finally {
-        if (timeout !== undefined) clearTimeout(timeout);
+        clearTimeout(timeout);
       }
+    };
+
+    if (backupKey && activeKey === key) {
+      try {
+        const primary = await requestWithKey(key, 20_000);
+        const status = primary.response.status;
+        if (![401, 403, 408, 429].includes(status) && status < 500) return primary;
+      } catch (error) {
+        const status = (error as { status?: number })?.status;
+        if (status !== 502 && status !== 504) throw error;
+      }
+      activeKey = backupKey;
+      console.info('migration-assistant switched to backup Groq credential');
+    }
+
+    return requestWithKey(activeKey, backupKey ? Math.min(timeoutMs, 25_000) : timeoutMs);
+  };
+
+  const groqChat = async (model: string, messages: unknown[], extra: Record<string, unknown> = {}, timeoutMs = 90_000, maxAttempts = 2) => {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const { response, result } = await groqRequest('chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages, ...extra }),
+      }, timeoutMs);
       if (response.ok) return result;
       const message = String(result?.error?.message ?? 'unknown error');
-      if (response.status === 429 && attempt === 0 && maxAttempts > 1) {
+      if (response.status === 429 && attempt === 0 && maxAttempts > 1 && !backupKey) {
         const bodyWait = Number(message.match(/try again in ([\d.]+)s/i)?.[1]);
         const headerWait = Number(response.headers.get('retry-after'));
         const delay = Math.min(30, Math.max(1, Math.ceil(Number.isFinite(bodyWait) && bodyWait > 0 ? bodyWait : Number.isFinite(headerWait) && headerWait > 0 ? headerWait : 2)));
         await new Promise(resolve => setTimeout(resolve, delay * 1000));
         continue;
       }
-      throw Object.assign(new Error(`Groq request failed (${response.status}): ${message}`), { status: response.status, retryAfter: response.headers.get('retry-after') });
+      const safeMessage = message.replaceAll(key, '[redacted]');
+      throw Object.assign(new Error(`Groq request failed (${response.status}): ${backupKey ? safeMessage.replaceAll(backupKey, '[redacted]') : safeMessage}`), {
+        status: response.status,
+        retryAfter: response.headers.get('retry-after'),
+      });
     }
     throw new Error('Groq request failed after retry.');
   };
@@ -210,9 +245,8 @@ Additional job preference: ${JSON.stringify(query)}`;
       const form = new FormData(); form.append('file', new Blob([bytes], { type: mime }), mime.includes('webm') ? 'voice.webm' : mime.includes('wav') ? 'voice.wav' : 'voice.m4a');
       form.append('model', 'whisper-large-v3'); form.append('response_format', 'json'); form.append('language', lang.whisper);
       form.append('prompt', `The speaker is speaking ${lang.name}. Transcribe faithfully in the original language. Preserve names, numbers, and words; do not translate.`);
-      const response = await fetch(`${GROQ}/audio/transcriptions`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form });
-      const transcription = await response.json();
-      if (!response.ok) return json({ error: `${voiceCopy.failed}: ${transcription?.error?.message ?? 'try a shorter, clearer recording'}` }, 502);
+      const { response, result: transcription } = await groqRequest('audio/transcriptions', { method: 'POST', body: form }, 45_000);
+      if (!response.ok) return json({ error: voiceCopy.failed }, 502);
       transcript = String(transcription.text ?? '').trim();
       if (!transcript) return json({ error: voiceCopy.empty }, 422);
       question = [question, transcript].filter(Boolean).join('\n');
