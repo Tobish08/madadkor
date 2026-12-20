@@ -279,15 +279,60 @@ function MoreScreen({language,onSelect}:{language:Lang;onSelect:(key:'check'|'co
  </View>;
 }
 
+type RouteFinance = {
+  kind: 'income' | 'upfront' | 'monthly';
+  label: string;
+  amount: string;
+  url: string;
+};
+
+function RouteBudget({ language, salary, startingCost, budget, finances }: {
+  language: Lang;
+  salary?: string;
+  startingCost?: string;
+  budget: string;
+  finances?: RouteFinance[];
+}) {
+  const styles = useScreenStyles();
+  const labels = {
+    en: { title: 'Income and expenses', budget: 'Your budget (USD)', pay: 'Estimated pay', cost: 'Estimated starting cost', income: 'Income', upfront: 'One-time expenses', monthly: 'Monthly expenses', source: 'Source', empty: 'No sourced estimates are available for this route yet.' },
+    ru: { title: 'Доходы и расходы', budget: 'Ваш бюджет (USD)', pay: 'Оценка зарплаты', cost: 'Примерные расходы на старте', income: 'Доходы', upfront: 'Разовые расходы', monthly: 'Ежемесячные расходы', source: 'Источник', empty: 'Для этого маршрута пока нет оценок с источниками.' },
+    tj: { title: 'Даромад ва хароҷот', budget: 'Буҷети шумо (USD)', pay: 'Маоши тахминӣ', cost: 'Хароҷоти тахминии оғоз', income: 'Даромад', upfront: 'Хароҷоти якдафъаина', monthly: 'Хароҷоти моҳона', source: 'Манбаъ', empty: 'Барои ин масир ҳоло ҳисобҳои бо манбаъ тасдиқшуда дастрас нестанд.' },
+  }[language];
+  const items = Array.isArray(finances) ? finances : [];
+  return <View style={{ gap: 8 }}>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>{labels.title}</Text>
+    {!!budget.trim() && <Text style={styles.profileLabel}>{labels.budget}: {budget}</Text>}
+    {!!salary && <Text style={styles.profileLabel}>{labels.pay}: {salary}</Text>}
+    {!!startingCost && <Text style={styles.profileLabel}>{labels.cost}: {startingCost}</Text>}
+    {!items.length && !salary && !startingCost && <Text style={styles.profileHint}>{labels.empty}</Text>}
+    {(['income', 'upfront', 'monthly'] as const).map(kind => {
+      const group = items.filter(item => item?.kind === kind);
+      if (!group.length) return null;
+      return <View key={kind} style={{ gap: 6 }}>
+        <Text accessibilityRole="header" style={styles.profileLabel}>{labels[kind]}</Text>
+        {group.map((item, index) => <View key={`${item.label}-${index}`} style={styles.recommendation}>
+          <Text style={styles.profileLabel}>{item.label}</Text>
+          <Text style={styles.profileHint}>{item.amount}</Text>
+          <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${labels.source} · ${item.label}`}
+            onPress={() => void Linking.openURL(item.url)}>
+            <Text style={styles.changeLinkText}>{labels.source} ↗</Text>
+          </TouchableOpacity>
+        </View>)}
+      </View>;
+    })}
+  </View>;
+}
+
 function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:{language:Lang;onSave:()=>void;profile:MigrationProfile;onProfile:(p:MigrationProfile)=>void;onRecommend:()=>void;discovery:any|null;busy:boolean}){
  const C = useColors();
  const styles = useScreenStyles();
 
  const {width}=useWindowDimensions();
  const words={
-  en:{education:'Education and training',educationHint:'School, college, degree, or training',skills:'Skills and experience',skillsHint:'Cooking, driving, welding',work:'Work preference',workHint:'Seasonal, full-time, remote, or flexible',languages:'Languages and level',languagesHint:'Tajik fluent, Russian B1',timeline:'When could you travel?',timelineHint:'As soon as possible, in 2 months',budget:'Available budget (USD)',budgetHint:'Money for travel and settling',button:'Find countries and jobs',busy:'Searching current sources…',match:'AI DESTINATION MATCH',pay:'Estimated pay',cost:'Estimated starting cost',alternatives:'Other possible matches',source:'Open source',safety:'Check all job and visa details on official sources before making plans.'},
-  ru:{education:'Образование и обучение',educationHint:'Школа, колледж, диплом или курсы',skills:'Навыки и опыт',skillsHint:'Готовка, вождение, сварка',work:'Предпочтительный формат работы',workHint:'Сезонная, полная занятость, удалённо',languages:'Языки и уровень',languagesHint:'Таджикский свободно, русский B1',timeline:'Когда вы готовы ехать?',timelineHint:'Как можно скорее, через 2 месяца',budget:'Доступный бюджет (USD)',budgetHint:'На дорогу и первые расходы',button:'Подобрать страну и вакансии',busy:'Ищем актуальные источники…',match:'ПОДХОДЯЩЕЕ НАПРАВЛЕНИЕ',pay:'Оценка зарплаты',cost:'Примерные расходы на старте',alternatives:'Другие варианты',source:'Открыть источник',safety:'Перед поездкой проверьте вакансии и правила на официальных сайтах.'},
-  tj:{education:'Маълумот ва омӯзиш',educationHint:'Мактаб, коллеҷ, диплом ё курсҳо',skills:'Малака ва таҷриба',skillsHint:'Пухтупаз, ронандагӣ, кафшергарӣ',work:'Навъи кори дилхоҳ',workHint:'Мавсимӣ, доимӣ, фосилавӣ',languages:'Забонҳо ва сатҳ',languagesHint:'Тоҷикӣ озод, русӣ B1',timeline:'Кай сафар карда метавонед?',timelineHint:'Ҳарчи зудтар ё пас аз 2 моҳ',budget:'Буҷети дастрас (USD)',budgetHint:'Барои роҳкиро ва хароҷоти аввал',button:'Кишвар ва ҷойи кори мувофиқро ёбед',busy:'Манбаъҳои ҷориро меҷӯем…',match:'КИШВАРИ МУВОФИҚИ AI',pay:'Маоши тахминӣ',cost:'Хароҷоти тахминии оғоз',alternatives:'Интихобҳои дигар',source:'Дидани манбаъ',safety:'Пеш аз қарор маълумоти кор ва раводидро дар манбаъҳои расмӣ санҷед.'}
+  en:{education:'Education and training',educationHint:'School, college, degree, or training',skills:'Skills and experience',skillsHint:'Cooking, driving, welding',work:'Work preference',workHint:'Seasonal, full-time, remote, or flexible',languages:'Languages and level',languagesHint:'Tajik fluent, Russian B1',timeline:'When could you travel?',timelineHint:'As soon as possible, in 2 months',budget:'Available budget (USD)',budgetHint:'Money for travel and settling',button:'Find countries and jobs',busy:'Searching current sources…',match:'AI DESTINATION MATCH',alternatives:'Other possible matches',source:'Open source',safety:'Check all job and visa details on official sources before making plans.'},
+  ru:{education:'Образование и обучение',educationHint:'Школа, колледж, диплом или курсы',skills:'Навыки и опыт',skillsHint:'Готовка, вождение, сварка',work:'Предпочтительный формат работы',workHint:'Сезонная, полная занятость, удалённо',languages:'Языки и уровень',languagesHint:'Таджикский свободно, русский B1',timeline:'Когда вы готовы ехать?',timelineHint:'Как можно скорее, через 2 месяца',budget:'Доступный бюджет (USD)',budgetHint:'На дорогу и первые расходы',button:'Подобрать страну и вакансии',busy:'Ищем актуальные источники…',match:'ПОДХОДЯЩЕЕ НАПРАВЛЕНИЕ',alternatives:'Другие варианты',source:'Открыть источник',safety:'Перед поездкой проверьте вакансии и правила на официальных сайтах.'},
+  tj:{education:'Маълумот ва омӯзиш',educationHint:'Мактаб, коллеҷ, диплом ё курсҳо',skills:'Малака ва таҷриба',skillsHint:'Пухтупаз, ронандагӣ, кафшергарӣ',work:'Навъи кори дилхоҳ',workHint:'Мавсимӣ, доимӣ, фосилавӣ',languages:'Забонҳо ва сатҳ',languagesHint:'Тоҷикӣ озод, русӣ B1',timeline:'Кай сафар карда метавонед?',timelineHint:'Ҳарчи зудтар ё пас аз 2 моҳ',budget:'Буҷети дастрас (USD)',budgetHint:'Барои роҳкиро ва хароҷоти аввал',button:'Кишвар ва ҷойи кори мувофиқро ёбед',busy:'Манбаъҳои ҷориро меҷӯем…',match:'КИШВАРИ МУВОФИҚИ AI',alternatives:'Интихобҳои дигар',source:'Дидани манбаъ',safety:'Пеш аз қарор маълумоти кор ва раводидро дар манбаъҳои расмӣ санҷед.'}
  }[language];
  const routeFields = {
    en: ['Citizenship', 'Country of citizenship', 'Current residence', 'Country you live in'],
@@ -330,7 +375,7 @@ function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:
     <SearchFallback language={language} showPermits/>
   </View>}
   {!busy&&!destination&&!discovery?.searchUnavailable&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
-  {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/>{destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}{destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}<VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{(!discovery.searchUnavailable&&discovery.note)||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
+  {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/><RouteBudget language={language} salary={destination.salary} startingCost={destination.estimated_cost} budget={profile.budget} finances={destination.finances}/><VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{(!discovery.searchUnavailable&&discovery.note)||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
 
   {Array.isArray(discovery?.jobs) && <JobResults jobs={discovery.jobs} language={language} showHeading/>}
  </View>
