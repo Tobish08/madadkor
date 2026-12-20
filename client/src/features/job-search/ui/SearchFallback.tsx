@@ -9,17 +9,22 @@ const portals = [
   { name: 'Job Bank · Canada', url: 'https://www.jobbank.gc.ca/findajob/foreign-candidates' },
 ];
 
-export default function SearchFallback({ language }: { language: Lang }) {
+const permitGuides = [
+  { name: 'EU Immigration Portal', url: 'https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal_en' },
+  { name: 'Work in Canada', url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada.html' },
+];
+
+export default function SearchFallback({ language, showPermits = false }: { language: Lang; showPermits?: boolean }) {
   const colors = useColors();
   const title = {
-    en: 'Browse official job portals',
-    ru: 'Официальные порталы вакансий',
-    tj: 'Сомонаҳои расмии ҷустуҷӯи кор',
+    en: showPermits ? 'Official job and work permit websites' : 'Official job portals',
+    ru: showPermits ? 'Официальные сайты вакансий и разрешений на работу' : 'Официальные порталы вакансий',
+    tj: showPermits ? 'Сомонаҳои расмии ҷойҳои корӣ ва иҷозати кор' : 'Сомонаҳои расмии ҷустуҷӯи кор',
   }[language];
   return (
     <View style={{ gap: 4, marginVertical: 8 }}>
       <Text accessibilityRole="header" style={{ color: colors.ink, fontWeight: '700' }}>{title}</Text>
-      {portals.map(({ name, url }) => (
+      {(showPermits ? [...portals, ...permitGuides] : portals).map(({ name, url }) => (
         <MotionPress key={url} accessibilityRole="link" onPress={() => void Linking.openURL(url)}
           style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={{ color: colors.violet }}>{name} ↗</Text>

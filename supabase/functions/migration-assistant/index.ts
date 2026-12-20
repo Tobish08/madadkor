@@ -4,6 +4,13 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const languages: Record<string, { name: string; whisper: string }> = { en: { name: 'English', whisper: 'en' }, ru: { name: 'Russian', whisper: 'ru' }, tj: { name: 'Tajik', whisper: 'tg' } };
 const GROQ = 'https://api.groq.com/openai/v1';
+const searchModelCooldown = new Map<string, number>();
+const MAX_SEARCH_COOLDOWN_MS = 5 * 60_000;
+
+function searchRetryDelay(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^\d+(?:\.\d+)?$/.test(value.trim())) return null;
+  return Math.max(250, Number(value) * 1000);
+}
 const extractJson = (text: string) => { const match = text.match(/\{[\s\S]*\}/); if (!match) throw new Error('AI returned no structured result'); return JSON.parse(match[0]); };
 
 const guideTopics = ['route', 'eligibility', 'documents', 'application', 'fees', 'employment', 'arrival'] as const;
@@ -15,17 +22,17 @@ function readDifficulty(value: unknown): number | null {
 const searchCopy = {
   en: {
     unavailable: 'We could not verify current sources for this search. Try again in a moment. Your profile is still filled in.',
-    rateLimited: 'Live search is temporarily busy. Try again later or browse the official job portals. Your profile is still filled in.',
+    rateLimited: 'The live search provider has reached a usage limit. You can browse official websites now. Your profile is still filled in.',
     noJobs: 'No current listings could be verified for this profile. Try broadening the job type or travel dates.',
   },
   ru: {
     unavailable: 'Не удалось проверить актуальные источники. Попробуйте ещё раз чуть позже. Ваши ответы остались в форме.',
-    rateLimited: 'Поиск временно ограничен из-за нагрузки. Попробуйте позже или откройте официальные порталы вакансий. Ваши ответы остались в форме.',
+    rateLimited: 'Сервис живого поиска достиг лимита. Сейчас можно открыть официальные сайты. Ваши ответы остались в форме.',
     noJobs: 'Не удалось подтвердить актуальные вакансии по вашему профилю. Попробуйте указать больше видов работы или изменить сроки поездки.',
   },
   tj: {
     unavailable: 'Манбаъҳои ҷориро санҷида натавонистем. Каме дертар боз кӯшиш кунед. Ҷавобҳои шумо дар шакл боқӣ мондаанд.',
-    rateLimited: 'Ҷустуҷӯ муваққатан маҳдуд аст. Дертар кӯшиш кунед ё сомонаҳои расмии корро кушоед. Ҷавобҳои шумо дар шакл боқӣ мондаанд.',
+    rateLimited: 'Хидмати ҷустуҷӯ ба ҳадди истифода расид. Ҳоло метавонед сомонаҳои расмиро кушоед. Ҷавобҳои шумо дар шакл боқӣ мондаанд.',
     noJobs: 'Барои профили шумо эълонҳои ҷории корро тасдиқ карда натавонистем. Навъи кор ё муҳлати сафарро тағйир диҳед.',
   },
 };
@@ -181,6 +188,11 @@ Additional job preference: ${JSON.stringify(query)}`;
         canRetry: index === models.length - 1,
       }));
       for (const { model, timeout, canRetry } of attempts) {
+        const cooldownUntil = searchModelCooldown.get(model) ?? 0;
+        if (cooldownUntil > performance.now()) {
+          rateLimited = true;
+          continue;
+        }
         try {
           const result = await groqChat(model, [{ role: 'user', content: prompt }], searchOptions, timeout, 1);
           const message = result.choices?.[0]?.message;
@@ -196,11 +208,15 @@ Additional job preference: ${JSON.stringify(query)}`;
           const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
           if (status === 429) {
             rateLimited = true;
-            const retryAfter = error && typeof error === 'object' && 'retryAfter' in error && typeof error.retryAfter === 'string'
-              ? error.retryAfter : '';
-            const wait = /^\d+(?:\.\d+)?$/.test(retryAfter) ? Math.max(250, Number(retryAfter) * 1000) : Infinity;
+            const retryAfter = error && typeof error === 'object' && 'retryAfter' in error ? error.retryAfter : null;
+            const wait = searchRetryDelay(retryAfter);
+            if (wait !== null) {
+              const until = performance.now() + Math.min(wait, MAX_SEARCH_COOLDOWN_MS);
+              searchModelCooldown.set(model, Math.max(searchModelCooldown.get(model) ?? 0, until));
+            }
+            console.warn('migration-assistant Groq search rate limit:', model, 'retry after seconds:', wait === null ? 'unknown' : wait / 1000);
             const remaining = (searchDeadline ?? 0) - performance.now();
-            if (canRetry && wait <= 2_000 && remaining >= wait + 4_000) {
+            if (canRetry && wait !== null && wait <= 2_000 && remaining >= wait + 4_000) {
               await new Promise(resolve => setTimeout(resolve, wait));
               attempts.push({ model, timeout, canRetry: false });
             }
