@@ -14,18 +14,18 @@ export type GlassTab = {
 
 const glass = {
   light: {
-    surface: '#ffffff82',
-    edge: '#8a9bb961',
-    sheen: ['#ffffffee', '#ffffff24', '#b4c7ea6b'] as const,
-    lens: ['#ffffffd9', '#c8dcff8c', '#9dbcf479'] as const,
-    lensEdge: '#7f9bd078',
+    surface: '#F3F7FFDB',
+    edge: '#91B0EF85',
+    sheen: ['#fffffffa', '#dce8ff42', '#8db3ff55'] as const,
+    lens: ['#ffffffed', '#c8dcffb8', '#8bb4ff82'] as const,
+    lensEdge: '#7099E8A8',
   },
   dark: {
-    surface: '#202b40bc',
-    edge: '#b8d0ff5e',
-    sheen: ['#a9c6ff4d', '#34476814', '#6c91d447'] as const,
-    lens: ['#c0d5ff61', '#819fec4f', '#647fca3d'] as const,
-    lensEdge: '#c2d5ff78',
+    surface: '#102449E0',
+    edge: '#7BAAFF78',
+    sheen: ['#91B9FF48', '#19356322', '#5C8DE04F'] as const,
+    lens: ['#A6C8FF72', '#6B9AF05C', '#4176D94A'] as const,
+    lensEdge: '#AACBFF94',
   },
 };
 
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     flex: 1, minWidth: 0, maxWidth: 480,
     flexDirection: 'row', borderWidth: 1, borderRadius: 999,
     paddingHorizontal: 6, paddingVertical: 5,
-    boxShadow: '0px 5px 16px rgba(14, 25, 50, 0.20)',
+    boxShadow: '0px 8px 24px rgba(35, 91, 194, 0.24)',
   },
   surface: { ...StyleSheet.absoluteFill, borderRadius: 999, overflow: 'hidden' },
   tabRow: { flex: 1, flexDirection: 'row' },
