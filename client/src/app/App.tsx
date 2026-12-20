@@ -58,6 +58,7 @@ function AppContent() {
    const {data,error:sessionError}=await client.auth.getSession();
    if(!active)return;
    const failure=callbackError||sessionError;
+   let restoredSession=data.session;
    const exchangedCode=callbackParams.has('code')&&Platform.OS==='web'&&!new URL(window.location.href).searchParams.has('code');
    if(failure||((recoveryReturn||callbackParams.get('type')==='recovery')&&!exchangedCode&&!callbackParams.has('access_token'))){
     setError(recoveryReturn||callbackParams.get('type')==='recovery'
@@ -66,12 +67,17 @@ function AppContent() {
    }
    const recoveryCallback = (recoveryReturn&&exchangedCode) || callbackParams.get('type')==='recovery';
    if(recoveryCallback&&!failure&&data.session&&(exchangedCode||callbackParams.has('access_token')))setRecovery(true);
+   if(!failure&&!restoredSession&&await getDeviceValue(guestSessionKey)==='1'&&!hasCallback&&!recoveryReturn){
+    const {data:guestData,error:guestError}=await client.auth.signInAnonymously();
+    if(guestError)setError(`Online guest features are unavailable. Enable anonymous sign-ins in Supabase. ${guestError.message}`);
+    else restoredSession=guestData.session;
+   }
    if(webUrl&&(hasCallback||recoveryReturn)){
     for(const key of ['auth','code','sb_flow_id','error','error_code','error_description'])webUrl.searchParams.delete(key);
     if(callbackParams.has('access_token')||callbackParams.has('error')||callbackParams.has('error_code'))webUrl.hash='';
     window.history.replaceState(window.history.state,'',webUrl);
    }
-   if(!authChanged)applySession(data.session);
+   if(!authChanged)applySession(restoredSession);
   })().catch(()=>{
    if(!active)return;
    setError('Could not restore your account. Please sign in again.');
