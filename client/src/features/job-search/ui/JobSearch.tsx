@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useColors } from '../../../shared/lib/theme';
 import type { Lang } from '../../../shared/lib/data';
+import { DifficultyRating, VisaGuide } from '../../migration-guidance';
 import type { MigrationProfile } from '../../../entities/migration-plan';
 
 type Job = { title: string; employer?: string; country?: string; summary?: string; posted?: string; url?: string };
@@ -20,9 +21,10 @@ export default function JobSearchScreen({ language, userId, result, onSearch, bu
   const jobs: Job[] = Array.isArray(result?.jobs) ? result.jobs : [];
   return <View style={s.wrap}><View style={s.intro}><View style={s.icon}><MaterialCommunityIcons name="briefcase-search-outline" size={22} color={C.violet}/></View><View style={{flex:1}}><Text style={s.title}>{copy[0]}</Text><Text style={s.sub}>{copy[1]}</Text></View></View>
     {!userId ? <Text style={s.note}>{copy[2]}</Text> : <TouchableOpacity disabled={busy} onPress={onSearch} style={s.searchBtn}>{busy ? <ActivityIndicator color={C.onAccent}/> : <MaterialCommunityIcons name="magnify" size={18} color={C.onAccent}/>}<Text style={s.searchText}>{busy ? words.busy : copy[3]}</Text></TouchableOpacity>}
-    {result?.destination?.name&&<View style={s.match}><Text style={s.matchLabel}>{words.match}</Text><Text style={s.matchName}>{result.destination.name}</Text><Text style={s.sub}>{result.destination.reason}</Text></View>}
+    {result?.destination?.name&&<View style={s.match}><Text style={s.matchLabel}>{words.match}</Text><Text style={s.matchName}>{result.destination.name}</Text><Text style={s.sub}>{result.destination.reason}</Text><DifficultyRating language={language} assessment={result.destination}/></View>}
     {result?.note&&<Text style={s.note}>{result.note}</Text>}
     <View style={{gap:10,paddingTop:12}}>{jobs.map((job,i)=><View nativeID={`job-${i}`} key={`${job.url}-${i}`} style={s.job}><Text style={s.jobTitle}>{job.title}</Text><Text style={s.employer}>{[job.employer,job.country,job.posted].filter(Boolean).join(' · ')}</Text><Text style={s.jobSummary}>{job.summary}</Text>{job.url&&<TouchableOpacity onPress={()=>Linking.openURL(job.url!)}><Text style={s.link}>{words.open} ↗</Text></TouchableOpacity>}</View>)}{!busy&&jobs.length===0&&<Text style={s.empty}>{result?words.none:words.empty}</Text>}</View>
+    {result?.destination?.guide?.length > 0 && <VisaGuide language={language} guide={result.destination.guide}/>}
     <Text style={s.disclaimer}>{words.note}</Text>
   </View>
 }

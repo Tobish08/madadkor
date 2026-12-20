@@ -6,10 +6,10 @@ import type { Lang } from '../../../shared/lib/data';
 import { useColors } from '../../../shared/lib/theme';
 import { MotionPress } from '../../../shared/ui/NativeMotion';
 
-export const getAppLabels = {
-  en: 'Get the app',
-  ru: 'Скачать приложение',
-  tj: 'Барномаро гиред',
+export const appsLabels = {
+  en: 'Apps',
+  ru: 'Приложения',
+  tj: 'Барномаҳо',
 } satisfies Record<Lang, string>;
 
 const copy = {
@@ -69,7 +69,7 @@ export default function DownloadsPage({ language }: { language: Lang }) {
           <MaterialCommunityIcons name="compass-rose" size={90} color={C.bannerAccent} />
         </View>
         <View style={styles.heroCopy}>
-          <Text role="heading" aria-level={1} style={[styles.title, { color: C.bannerInk }]}>{getAppLabels[language]}</Text>
+          <Text role="heading" aria-level={1} style={[styles.title, { color: C.bannerInk }]}>{appsLabels[language]}</Text>
           <Text style={[styles.body, { color: C.bannerMuted }]}>{labels.intro}</Text>
         </View>
       </View>
