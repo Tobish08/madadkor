@@ -121,7 +121,13 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
       <MotionView style={[styles.frame,wide&&styles.frameWide]}>
         <View style={styles.header}><Logo compact={width<360}/><View style={styles.preferences}>{languages}<ThemeSwitch/></View></View>
         <View style={[styles.authBody,wide&&styles.authBodyWide]}>
-          {wide&&<View style={styles.intro}>
+          <View style={[styles.intro,wide?styles.introWide:styles.introMobile]}>
+            {!wide&&<>
+              <ImageBackground source={require('../../../../assets/madadkor-landscape.png')} resizeMode="cover"
+                imageStyle={styles.introImage} style={StyleSheet.absoluteFill}/>
+              <LinearGradient pointerEvents="none" colors={['rgba(12,21,26,0.2)','rgba(12,24,23,0.76)']}
+                start={{x:.5,y:0}} end={{x:.5,y:1}} style={StyleSheet.absoluteFill}/>
+            </>}
             <View style={styles.introIcon}>
               <MaterialCommunityIcons name="compass-rose" size={28} color={C.bannerAccent}/>
             </View>
@@ -131,7 +137,7 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
               <Text style={[styles.introText,styles.introTextWide]}>{value('plannerIntro',t)}</Text>
               <View style={styles.journeyTags}>{journeyLabels.map(label=><Text key={label} style={styles.journeyTag}>{label}</Text>)}</View>
             </View>
-          </View>}
+          </View>
           <View style={[styles.authColumn,wide&&styles.authColumnWide]}>
             {panel}
             <TouchableOpacity accessibilityRole="button" onPress={onGuest} style={styles.guestButton}>
@@ -167,21 +173,21 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   languageTextActive:{color:C.violet},
   authBody:{gap:12},
   authBodyWide:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:56},
-  intro:{
-    flex:1,minWidth:0,minHeight:430,
-    flexDirection:'column',alignItems:'flex-start',justifyContent:'center',gap:24,paddingVertical:18,
-  },
+  intro:{position:'relative',overflow:'hidden',borderRadius:24,borderWidth:1,borderColor:'rgba(255,255,255,0.16)',flexDirection:'column',alignItems:'flex-start',justifyContent:'center',gap:18,padding:20,backgroundColor:C.banner},
+  introWide:{flex:1,minWidth:0,minHeight:430,padding:30,gap:24,borderWidth:0,borderRadius:0,backgroundColor:'transparent'},
+  introMobile:{minHeight:208},
+  introImage:{borderRadius:24},
   introIcon:{
     width:54,height:54,borderRadius:18,backgroundColor:'rgba(237,218,180,0.15)',borderWidth:1,borderColor:'rgba(237,218,180,0.28)',
     alignItems:'center',justifyContent:'center',
   },
-  introCopy:{flex:1,minWidth:0,gap:10},
+  introCopy:{flex:1,minWidth:0,gap:10,zIndex:1},
   introKicker:{color:C.bannerAccent,fontFamily:bold,fontSize:11,letterSpacing:1.6},
-  introTitle:{color:'#F4F2E9',fontFamily:heavy,fontSize:24,lineHeight:32,letterSpacing:-.4},
+  introTitle:{color:'#F4F2E9',fontFamily:heavy,fontSize:25,lineHeight:32,letterSpacing:-.4},
   introTitleWide:{fontSize:42,lineHeight:50,maxWidth:540},
-  introText:{color:'#D3DBD2',fontFamily:font,fontSize:15,lineHeight:23},
+  introText:{color:'#D3DBD2',fontFamily:font,fontSize:14,lineHeight:20},
   introTextWide:{fontSize:17,lineHeight:27,maxWidth:500},
-  journeyTags:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:8},
+  journeyTags:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:3},
   journeyTag:{color:'#F4F2E9',fontFamily:semibold,fontSize:12,borderWidth:1,borderColor:'rgba(255,255,255,0.25)',backgroundColor:'rgba(14,25,26,0.38)',borderRadius:99,paddingHorizontal:13,paddingVertical:8,overflow:'hidden'},
   authColumn:{minWidth:0},
   authColumnWide:{width:420,maxWidth:'100%'},
