@@ -28,6 +28,18 @@ type Tab = typeof sidebarTabs[number];
 const postLabels = {en:'Posts',ru:'Публикации',tj:'Навиштаҳо'};
 const chatLabels = {en:'Chats',ru:'Чаты',tj:'Суҳбатҳо'};
 type Props = { language: Lang; onLanguage: (lang:Lang)=>void; onSignOut:()=>void; onAccountDeleted:()=>void; guest: boolean; userId?:string; displayName?:string };
+type DiscoveryResult = {
+  destination?: { name?: string; guide?: unknown[]; [key:string]: unknown };
+  alternatives?: unknown[];
+  jobs?: { title:string; employer?:string; country?:string; summary?:string; posted?:string; url?:string }[];
+  sources?: { url:string; title?:string; content?:string }[];
+  note?: string;
+};
+function isFunctionTimeout(error:unknown):boolean{
+  if(!error||typeof error!=='object'||!('context' in error))return false;
+  const cause=error.context;
+  return cause instanceof Error&&cause.name==='AbortError';
+}
 
 
 export default function MainScreen({language,onLanguage,onSignOut,onAccountDeleted,guest,userId,displayName}:Props){
@@ -44,7 +56,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const [initialPeer,setInitialPeer]=useState<string>();
   const openMessage=(id:string)=>{setInitialPeer(id);setMoreOpen(false);setAccountOpen(false);setSettingsOpen(false);setTab('chats')};
   const [tab,setTab]=useState<Tab>('plan');
-  const [discovery,setDiscovery]=useState<any|null>(null);
+  const [discovery,setDiscovery]=useState<DiscoveryResult|null>(null);
   const [guestPlanReady,setGuestPlanReady]=useState(!guest);
   const [toast,setToast]=useState('');
   const [toastError,setToastError]=useState(false);
@@ -97,7 +109,46 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
     const timer=setTimeout(()=>{void saveGuestPlan(discovery?.destination?.name??'',t,profile,discovery).catch(error=>{setToast(error instanceof Error?error.message:'Could not save the guest plan.');setToastError(true)})},400);
     return ()=>clearTimeout(timer);
   },[guest,guestPlanReady,profile,discovery,t]);
-  const recommend=async()=>{if(recommending)return;if(!userId){showToast(guest?(t==='ru'?'Онлайн-ИИ гостя недоступен. Включите анонимный вход в Supabase.':'Guest AI is unavailable. Enable anonymous sign-ins in Supabase.'):(t==='ru'?'Для ИИ-рекомендаций войдите в аккаунт.':t==='tj'?'Барои тавсияҳои зеҳни сунъӣ ба ҳисоб ворид шавед.':'Sign in to get AI recommendations.'),true);return}if(!Number.isFinite(Number(profile.budget))||Number(profile.budget)<0){showToast('Enter a valid budget of 0 or more.',true);return}if(!profile.education.trim()||!profile.skills.trim()||!profile.budget.trim()||!profile.timeline.trim()){showToast(language==='ru'?'Заполните образование, навыки, бюджет и срок поездки.':language==='tj'?'Маълумот, малака, буҷа ва вақти сафарро пур кунед.':'Fill education, skills, budget, and travel timing first.',true);return}if(!supabase){showToast('Connect Supabase to get AI recommendations.',true);return}setRecommending(true);try{const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{action:'discover',language,profile}});setRecommending(false);if(error){showToast(await getFunctionErrorMessage(error),true);return}setDiscovery(data);}catch(error){showToast(error instanceof Error?error.message:'Search failed. Please retry.',true)}finally{setRecommending(false)}};
+  const runSearch=async(action:'discover'|'jobs')=>{
+    if(recommending)return;
+    if(!userId){
+      showToast(guest
+        ? (t==='ru'?'Онлайн-ИИ гостя недоступен. Включите анонимный вход в Supabase.':'Guest AI is unavailable. Enable anonymous sign-ins in Supabase.')
+        : (t==='ru'?'Для ИИ-рекомендаций войдите в аккаунт.':t==='tj'?'Барои тавсияҳои зеҳни сунъӣ ба ҳисоб ворид шавед.':'Sign in to get AI recommendations.'),true);
+      return;
+    }
+    if(!Number.isFinite(Number(profile.budget))||Number(profile.budget)<0){showToast('Enter a valid budget of 0 or more.',true);return}
+    if(!profile.education.trim()||!profile.skills.trim()||!profile.budget.trim()||!profile.timeline.trim()){
+      showToast(language==='ru'?'Заполните образование, навыки, бюджет и срок поездки.':language==='tj'?'Маълумот, малака, буҷа ва вақти сафарро пур кунед.':'Fill education, skills, budget, and travel timing first.',true);
+      return;
+    }
+    if(!supabase){showToast('Connect Supabase to get AI recommendations.',true);return}
+    setRecommending(true);
+    try{
+      const {data,error}=await supabase.functions.invoke('migration-assistant',{
+        body:{action,language,profile},
+        ...(action==='jobs'?{timeout:50_000}:{}),
+      });
+      if(error){
+        const timeoutMessage=t==='ru'?'Поиск вакансий занял слишком много времени. Попробуйте ещё раз.':t==='tj'?'Ҷустуҷӯи кор вақти зиёд гирифт. Боз кӯшиш кунед.':'Job search timed out. Please try again.';
+        showToast(isFunctionTimeout(error)&&action==='jobs'?timeoutMessage:await getFunctionErrorMessage(error),true);
+        return;
+      }
+      if(action==='jobs'){
+        setDiscovery(current=>({
+          ...(current??{}),
+          jobs:Array.isArray(data?.jobs)?data.jobs:[],
+          sources:Array.isArray(data?.sources)?data.sources:[],
+          note:typeof data?.note==='string'?data.note:'',
+        }));
+      }else{
+        setDiscovery(data);
+      }
+    }catch(error){showToast(error instanceof Error?error.message:'Search failed. Please retry.',true)}
+    finally{setRecommending(false)}
+  };
+  const recommend=()=>runSearch('discover');
+  const searchJobs=()=>runSearch('jobs');
   const save=async()=>{
     if(guest){
       try{
@@ -181,7 +232,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
         </View>
         {toast!==''&&<TouchableOpacity nativeID="app-notice" onPress={()=>setToast('')} style={[styles.toast,toastError&&styles.toastError]}><Text style={[styles.toastText,toastError&&styles.toastTextError]}>{toast}　×</Text></TouchableOpacity>}
         {tab==='plan'&&<Planner language={t} onSave={save} profile={profile} onProfile={setProfile} onRecommend={recommend} discovery={discovery} busy={recommending}/>}
-        {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} guest={guest} profile={profile} result={discovery} onSearch={recommend} onLogin={guest?showGuestAiUnavailable:onSignOut} busy={recommending}/>}
+        {tab==='jobs'&&<JobSearchScreen language={t} userId={userId} guest={guest} profile={profile} result={discovery} onSearch={searchJobs} onLogin={guest?showGuestAiUnavailable:onSignOut} busy={recommending}/>}
         {socialOpen&&<SocialHub key={initialPeer||tab} initialSection={tab==='chats'?'chats':'news'} showTabs={!wide} initialPeer={initialPeer} onProfile={()=>openProfile(true)} language={t} displayName={displayName} userId={accountUserId} onLogin={onSignOut}/>}
         {tab==='sos'&&<Sos language={t}/>}
        </>}</MotionView>
