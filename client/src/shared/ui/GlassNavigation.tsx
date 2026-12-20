@@ -57,9 +57,9 @@ const styles = StyleSheet.create({
   },
   shell: {
     flex: 1, minWidth: 0, maxWidth: 480,
-    flexDirection: 'row', borderWidth: 1, borderRadius: 16,
+    flexDirection: 'row', borderWidth: 1, borderRadius: 999,
     paddingHorizontal: 6, paddingVertical: 5, gap: 2,
   },
-  tab: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 2, paddingVertical: 4, gap: 2, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 2, paddingVertical: 4, gap: 2, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 12, lineHeight: 15, textAlign: 'center' },
 });
