@@ -16,17 +16,17 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
   ru:{title:'Настройки',appearance:'Оформление',lightTheme:'Светлая тема',darkTheme:'Тёмная тема',language:'Язык',voice:'Голосовые ответы AI',speed:'Скорость чтения',account:'Аккаунт',deleteHint:'Безвозвратно удалить аккаунт и связанные с ним данные.'},
   tj:{title:'Танзимот',appearance:'Намуди зоҳирӣ',lightTheme:'Намуди равшан',darkTheme:'Намуди торик',language:'Забон',voice:'Овози AI',speed:'Суръати хониш',account:'Ҳисоб',deleteHint:'Ҳисоб ва маълумоти онро пурра нест кунед.'}
  }[language];
- const card={flexGrow:1,flexBasis:wide?'43%':'100%',minWidth:wide?280:undefined,padding:16,borderRadius:14,borderWidth:1,borderColor:C.line,backgroundColor:C.white,gap:16};
+ const card={width:'100%',maxWidth:640,alignSelf:'center' as const,padding:16,borderRadius:18,borderWidth:1,borderColor:C.line,backgroundColor:C.white,gap:16};
  const option={minHeight:44,flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'center' as const,gap:8,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:C.line};
  const heading={fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink};
  const iconBox={width:34,height:34,borderRadius:12,backgroundColor:C.violetLight,alignItems:'center' as const,justifyContent:'center' as const};
  const selectedOption={backgroundColor:C.violetLight,borderColor:C.violet};
  const optionText={fontFamily:'PlusJakartaSans_600SemiBold',fontSize:14,color:C.ink};
- return <View style={{width:'100%',maxWidth:1000,alignSelf:'center',gap:18,padding:wide?6:0}}>
-  <Text role="heading" aria-level={1} style={{fontFamily:'PlusJakartaSans_800ExtraBold',fontSize:27,color:C.ink}}>{copy.title}</Text>
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
+ return <View style={{width:'100%',maxWidth:680,alignSelf:'center',alignItems:'center',gap:18,padding:wide?6:0}}>
+  <Text role="heading" aria-level={1} style={{fontFamily:'PlusJakartaSans_800ExtraBold',fontSize:27,color:C.ink,textAlign:'center'}}>{copy.title}</Text>
+  <View style={{width:'100%',alignItems:'center',gap:14}}>
    <View style={card}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:11}}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
      <View style={iconBox}><MaterialCommunityIcons name="theme-light-dark" size={18} color={C.violet}/></View>
      <Text style={heading}>{copy.appearance}</Text>
     </View>
@@ -38,7 +38,7 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
     </View>
    </View>
    <View style={card}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:11}}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
      <View style={iconBox}><MaterialCommunityIcons name="translate" size={18} color={C.violet}/></View>
      <Text style={heading}>{copy.language}</Text>
     </View>
@@ -49,29 +49,29 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
      </TouchableOpacity>)}
     </View>
    </View>
-   <View style={[card,{flexBasis:'100%'}]}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:11}}>
+   <View style={card}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
      <View style={iconBox}><MaterialCommunityIcons name="volume-high" size={18} color={C.violet}/></View>
-     <View style={{flex:1,gap:2}}>
+     <View style={{alignItems:'center',gap:2}}>
       <Text style={heading}>{copy.voice}</Text>
      </View>
     </View>
     <View style={{height:1,backgroundColor:C.line}}/>
-    <View style={{flexDirection:wide?'row':'column',alignItems:wide?'center':'stretch',gap:12}}>
-     <Text style={[heading,{flex:1}]}>{copy.speed}</Text>
-     <View style={{flexDirection:'row',gap:10}}>
+    <View style={{alignItems:'center',gap:12}}>
+     <Text style={[heading,{textAlign:'center'}]}>{copy.speed}</Text>
+     <View style={{flexDirection:'row',justifyContent:'center',gap:10}}>
       {[.8,1,1.2].map(rate=><TouchableOpacity key={rate} accessibilityRole="button" accessibilityState={{selected:preferences.rate===rate}} onPress={()=>update({rate})} style={[option,{minWidth:72},preferences.rate===rate&&selectedOption]}>
        <Text style={optionText}>{rate}×</Text>
       </TouchableOpacity>)}
      </View>
     </View>
    </View>
-   {userId&&<View style={[card,{flexBasis:'100%',borderColor:C.line,backgroundColor:C.white}]}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:11}}>
+   {userId&&<View style={[card,{borderColor:C.line,backgroundColor:C.white}]}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
      <View style={{...iconBox,backgroundColor:C.apricotLight}}><MaterialCommunityIcons name="account-remove-outline" size={18} color={C.danger}/></View>
-     <View style={{flex:1,gap:2}}>
-      <Text style={[heading,{color:C.danger}]}>{copy.account}</Text>
-      <Text style={{fontFamily:'PlusJakartaSans_400Regular',fontSize:13,lineHeight:19,color:C.muted}}>{copy.deleteHint}</Text>
+     <View style={{maxWidth:440,gap:2}}>
+      <Text style={[heading,{color:C.danger,textAlign:'center'}]}>{copy.account}</Text>
+      <Text style={{fontFamily:'PlusJakartaSans_400Regular',fontSize:13,lineHeight:19,color:C.muted,textAlign:'center'}}>{copy.deleteHint}</Text>
      </View>
     </View>
     <DeleteAccount language={language} userId={userId} onDeleted={onAccountDeleted}/>
