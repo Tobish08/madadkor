@@ -6,15 +6,15 @@ import { DifficultyRating, VisaGuide } from '../../migration-guidance';
 import type { MigrationProfile } from '../../../entities/migration-plan';
 
 type Job = { title: string; employer?: string; country?: string; summary?: string; posted?: string; url?: string };
-type Props = { language: Lang; userId?: string; profile: MigrationProfile; result: any | null; onSearch: () => void; onLogin: () => void; busy: boolean };
-export default function JobSearchScreen({ language, userId, result, onSearch, onLogin, busy }: Props) {
+type Props = { language: Lang; userId?: string; guest: boolean; profile: MigrationProfile; result: any | null; onSearch: () => void; onLogin: () => void; busy: boolean };
+export default function JobSearchScreen({ language, userId, guest, result, onSearch, onLogin, busy }: Props) {
  const C = useColors();
  const s = make_s(C);
 
   const copy = {
-    en: { signIn: 'Sign in to find jobs', search: 'Find jobs' },
-    ru: { signIn: 'Войти для поиска работы', search: 'Найти вакансии' },
-    tj: { signIn: 'Барои ёфтани кор ворид шавед', search: 'Ёфтани кор' },
+    en: { signIn: 'Sign in to find jobs', guestAccess: 'Enable online guest access', search: 'Find jobs' },
+    ru: { signIn: 'Войти для поиска работы', guestAccess: 'Настроить онлайн-доступ гостя', search: 'Найти вакансии' },
+    tj: { signIn: 'Барои ёфтани кор ворид шавед', guestAccess: 'Фаъол кардани дастрасии меҳмон', search: 'Ёфтани кор' },
   }[language];
   const words={
    en:{busy:'Searching current listings…',match:'AI destination match',open:'Open original listing',empty:'Complete your profile in My plan, then search for matching jobs here.',none:'No matching listings were found. Refine your skills or travel timing in My plan and try again.',note:'Listings and eligibility can change. Check the original page, posting date, visa rules and fees before applying.'},
@@ -25,7 +25,7 @@ export default function JobSearchScreen({ language, userId, result, onSearch, on
   return <View style={s.wrap}>
     <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={userId?onSearch:onLogin} style={s.searchBtn}>
       {busy&&<ActivityIndicator color={C.onAccent}/>}
-      <Text style={s.searchText}>{busy ? words.busy : userId ? copy.search : copy.signIn}</Text>
+      <Text style={s.searchText}>{busy ? words.busy : userId ? copy.search : guest ? copy.guestAccess : copy.signIn}</Text>
     </TouchableOpacity>
     {result?.destination?.name&&<View style={s.match}><Text style={s.matchLabel}>{words.match}</Text><Text style={s.matchName}>{result.destination.name}</Text><Text style={s.sub}>{result.destination.reason}</Text><DifficultyRating language={language} assessment={result.destination}/></View>}
     {result?.note&&<Text style={s.note}>{result.note}</Text>}

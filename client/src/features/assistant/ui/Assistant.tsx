@@ -17,8 +17,20 @@ import { type Lang, value } from '../../../shared/lib/data';
 import { supabase } from '../../../shared/lib/supabase';
 import { getFunctionErrorMessage } from '../../../shared/lib/functionError';
 import { useScreenStyles } from '../../../shared/lib/screenStyles';
+import { getDeviceValue, setDeviceValue } from '../../../shared/lib/deviceStorage';
 
-export default function Assistant({language,userId,review=false,onLogin}:{language:Lang;userId?:string;review?:boolean;onLogin:()=>void}){
+type Message={role:'assistant'|'user';text:string};
+type GuestChat={id:string;title:string;messages:Message[]};
+function isGuestMessage(value:unknown):value is Message{
+ return typeof value==='object'&&value!==null&&'role' in value&&'text' in value&&
+  (value.role==='assistant'||value.role==='user')&&typeof value.text==='string';
+}
+function isGuestChat(value:unknown):value is GuestChat{
+ return typeof value==='object'&&value!==null&&'id' in value&&'title' in value&&'messages' in value&&
+  typeof value.id==='string'&&typeof value.title==='string'&&Array.isArray(value.messages)&&value.messages.every(isGuestMessage);
+}
+
+export default function Assistant({language,userId,guest,review=false,onLogin}:{language:Lang;userId?:string;guest:boolean;review?:boolean;onLogin:()=>void}){
  const [preparing,setPreparing]=useState(false);
  const C = useColors();
  const extra = make_extra(C);
@@ -27,7 +39,6 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
  const [drawerProgress]=useState(()=>new Animated.Value(0));
  const drawerTranslate=drawerProgress.interpolate({inputRange:[0,1],outputRange:[-24,0]});
 
- type Message={role:'assistant'|'user';text:string};
  const [messages,setMessages]=useState<Message[]>([]);
  const [outgoing,setOutgoing]=useState<string|null>(null);
  const [thinking,setThinking]=useState(false);
@@ -36,11 +47,13 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
  const chatHint={en:'Ask about jobs, visas, or moving abroad.',ru:'Спросите о работе, визе или переезде.',tj:'Дар бораи кор, раводид ё кӯчидан пурсед.'}[language];
  const offerHint={en:'Paste the offer or attach a screenshot. Include the country, pay and any fees.',ru:'Вставьте описание или приложите скриншот. Укажите страну, зарплату и сборы.',tj:'Матни пешниҳод ё акси эълонро фиристед. Кишвар, музд ва пардохтҳоро нависед.'}[language];
  const words = {
-   en: {history:'Saved conversations',newChat:review?'New review':'New chat',saved:'Saved privately to your account',login:'Sign in to continue',loading:'Loading history…',stop:'Stop speaking',recording:'Recording… tap stop when finished',photo:'Photo attached',send:'Send message',attach:'Attach photo',record:'Record voice',removePhoto:'Remove attached photo',empty:'Your saved conversations will appear here.'},
-   ru: {history:'Сохранённые беседы',newChat:review?'Новая проверка':'Новый чат',saved:'Сохранено в вашем аккаунте',login:'Войти для продолжения',loading:'Загрузка истории…',stop:'Остановить озвучивание',recording:'Идёт запись… нажмите стоп',photo:'Фото прикреплено',send:'Отправить',attach:'Добавить фото',record:'Записать голос',removePhoto:'Убрать фото',empty:'Здесь появятся сохранённые беседы.'},
-   tj: {history:'Суҳбатҳои сабтшуда',newChat:review?'Санҷиши нав':'Суҳбати нав',saved:'Дар ҳисоби шумо сабт шудааст',login:'Ворид шудан',loading:'Таърих бор мешавад…',stop:'Қатъи овоз',recording:'Сабти овоз… барои анҷом истро пахш кунед',photo:'Акс илова шуд',send:'Фиристодан',attach:'Иловаи акс',record:'Сабти овоз',removePhoto:'Аксро хориҷ кунед',empty:'Суҳбатҳои сабтшуда дар ин ҷо пайдо мешаванд.'}
+   en: {history:'Saved conversations',newChat:review?'New review':'New chat',saved:'Saved on this device',login:guest?'Enable online guest access':'Sign in to continue',loading:'Loading history…',stop:'Stop speaking',recording:'Recording… tap stop when finished',photo:'Photo attached',send:'Send message',attach:'Attach photo',record:'Record voice',removePhoto:'Remove attached photo',empty:'Your saved conversations will appear here.'},
+   ru: {history:'Сохранённые беседы',newChat:review?'Новая проверка':'Новый чат',saved:'Сохранено на этом устройстве',login:guest?'Настроить онлайн-доступ гостя':'Войти для продолжения',loading:'Загрузка истории…',stop:'Остановить озвучивание',recording:'Идёт запись… нажмите стоп',photo:'Фото прикреплено',send:'Отправить',attach:'Добавить фото',record:'Записать голос',removePhoto:'Убрать фото',empty:'Здесь появятся сохранённые беседы.'},
+   tj: {history:'Суҳбатҳои сабтшуда',newChat:review?'Санҷиши нав':'Суҳбати нав',saved:'Дар ин дастгоҳ сабт шуд',login:guest?'Фаъол кардани дастрасии меҳмон':'Ворид шудан',loading:'Таърих бор мешавад…',stop:'Қатъи овоз',recording:'Сабти овоз… барои анҷом истро пахш кунед',photo:'Акс илова шуд',send:'Фиристодан',attach:'Иловаи акс',record:'Сабти овоз',removePhoto:'Аксро хориҷ кунед',empty:'Суҳбатҳои сабтшуда дар ин ҷо пайдо мешаванд.'}
  }[language];
+ const guestHistoryKey=`madadkor-guest-ai-history:${userId??'local'}:${review?'review':'assistant'}`;
  const [chats,setChats] = useState<{id:string;title:string}[]>([]);
+ const [guestChats,setGuestChats]=useState<GuestChat[]>([]);
  const [chatId,setChatId] = useState<string|null>(null);
  const [historyRevision,reloadHistory]=useState(0);
  const [reveal,setReveal]=useState(-1);
@@ -151,6 +164,25 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
  const sending = useRef(false);
  const newChat = useRef<string|null>(null);
  useEffect(()=>{
+   if(guest){
+     let active=true;
+     void getDeviceValue(guestHistoryKey).then(raw=>{
+       if(!active)return;
+       let saved:unknown=[];
+       if(raw){
+         try{saved=JSON.parse(raw)}catch{throw new Error('The saved conversation history is damaged.')}
+         if(!Array.isArray(saved)||!saved.every(isGuestChat))throw new Error('The saved conversation history has an invalid format.');
+       }
+       const ordered=saved as GuestChat[];
+       const current=ordered[0];
+       setGuestChats(ordered);
+       setChats(ordered.map(({id,title})=>({id,title})));
+       setChatId(current?.id??null);
+       setMessages(current?.messages??[]);
+       setLoadingHistory(false);
+     }).catch(error=>{if(active){setError(error instanceof Error?error.message:'Could not load local conversation history.');setLoadingHistory(false)}});
+     return ()=>{active=false;stopReading()};
+   }
    if(!userId||!supabase)return;
    let active=true;
    supabase.from('madadkor_chats').select('id,title').eq('kind',review?'review':'assistant').order('created_at',{ascending:false}).limit(100).then(({data,error})=>{
@@ -160,9 +192,9 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
      if(error||!data?.length)setLoadingHistory(false);
    });
    return ()=>{active=false;stopReading()};
- },[userId,review,historyRevision]);
+ },[userId,review,historyRevision,guest,guestHistoryKey]);
  useEffect(()=>{
-   if(!chatId||!supabase)return;
+   if(guest||!chatId||!supabase)return;
    let active=true;
    if(newChat.current===chatId)return;
    supabase.from('madadkor_turns').select('question,answer').eq('chat_id',chatId).order('created_at',{ascending:false}).limit(100).then(({data,error})=>{
@@ -172,20 +204,31 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
      setLoadingHistory(false);
    });
    return ()=>{active=false};
- },[chatId]);
+ },[chatId,guest]);
  function chooseChat(id:string|null){
    if(busy||recording||voiceOperation.current||recordBusy)return;
    if(id&&id===chatId){setShowHistory(false);return;}
    newChat.current=null;
-   setLoadingHistory(Boolean(id));setChatId(id);setMessages([]);setQuestion('');setImage(null);setVoiceNotice(null);setError('');setShowHistory(false);pendingRequest.current=null;
+   const selected=guest&&id?guestChats.find(chat=>chat.id===id):undefined;
+   setLoadingHistory(!guest&&Boolean(id));setChatId(id);setMessages(selected?.messages??[]);setQuestion('');setImage(null);setVoiceNotice(null);setError('');setShowHistory(false);pendingRequest.current=null;
    setReveal(-1);stopReading();
  }
  async function deleteChat(){
-   if(!deleteCandidate||!supabase||!userId||busy||recording||voiceOperation.current||recordBusy||deleting)return;
+   if(!deleteCandidate||busy||recording||voiceOperation.current||recordBusy||deleting)return;
    const id=deleteCandidate.id;
    setDeleting(true);
    setHistoryError('');
    try {
+     if(guest){
+       const next=guestChats.filter(chat=>chat.id!==id);
+       await setDeviceValue(guestHistoryKey,JSON.stringify(next));
+       setGuestChats(next);
+       setChats(next.map(({id,title})=>({id,title})));
+       if(chatId===id){setChatId(null);setMessages([]);setQuestion('');}
+       setDeleteCandidate(null);
+       return;
+     }
+     if(!supabase||!userId)return;
      const {error}=await supabase.from('madadkor_chats').delete().eq('id',id).eq('owner',userId).eq('kind',review?'review':'assistant');
      if(error)throw error;
      setChats(current=>current.filter(chat=>chat.id!==id));
@@ -318,23 +361,39 @@ export default function Assistant({language,userId,review=false,onLogin}:{langua
    try{
      let currentId=chatId;
      if(!currentId){
-       const {data,error}=await supabase.from('madadkor_chats').insert({title:(prompt|| (review?'Job offer review':'Photo conversation')).slice(0,120),kind:review?'review':'assistant'}).select('id,title').single();
-       if(error)throw error;
-       currentId=data.id;newChat.current=currentId;
-       setChatId(currentId);setChats(prev=>[data,...prev]);
+       const title=(prompt||(review?'Job offer review':'Photo conversation')).slice(0,120);
+       if(guest){
+         const guestChatId=randomUUID();
+         currentId=guestChatId;
+         newChat.current=guestChatId;
+         setChatId(guestChatId);
+       }else{
+         const {data,error}=await supabase.from('madadkor_chats').insert({title,kind:review?'review':'assistant'}).select('id,title').single();
+         if(error)throw error;
+         currentId=data.id;newChat.current=currentId;
+         setChatId(currentId);setChats(prev=>[data,...prev]);
+       }
      }
+     if(!currentId)throw new Error('Could not create a conversation.');
      const signature=[currentId,prompt,image?.base64??''].join('|');
      if(pendingRequest.current?.signature!==signature)pendingRequest.current={signature,id:randomUUID()};
      const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{
-       action:review?'review':'assistant',chat_id:currentId,request_id:pendingRequest.current.id,
+       action:review?'review':'assistant',chat_id:guest?undefined:currentId,request_id:guest?undefined:pendingRequest.current.id,
        question:image?.kind==='video'?[prompt,'A still frame from the attached video is provided. Use only details visible in this frame.'].filter(Boolean).join('\n'):prompt,language,image_base64:image?.base64,image_mime:image?.mime
      }});
      if(error)throw new Error(await getFunctionErrorMessage(error));
      if(!data?.answer)throw new Error('No answer returned. Please try again.');
      setReveal(messages.length+1);
-     setMessages(prev=>[...prev,{role:'user',text:outgoingText},{role:'assistant',text:String(data.answer)}]);
+     const nextMessages=[...messages,{role:'user' as const,text:outgoingText},{role:'assistant' as const,text:String(data.answer)}];
+     setMessages(nextMessages);
      setQuestion('');setImage(null);setVoiceNotice(null);pendingRequest.current=null;
-     if(data.save_error)setError(data.save_error);
+     if(guest){
+       const title=guestChats.find(chat=>chat.id===currentId)?.title||(prompt||(review?'Job offer review':'Photo conversation')).slice(0,120);
+       const next=[{id:currentId,title,messages:nextMessages},...guestChats.filter(chat=>chat.id!==currentId)];
+       await setDeviceValue(guestHistoryKey,JSON.stringify(next));
+       setGuestChats(next);
+       setChats(next.map(({id,title})=>({id,title})));
+     }else if(data.save_error)setError(data.save_error);
    }catch(error){setError(error instanceof Error?error.message:String((error as {message?:string})?.message||'Please try again.'));}
    finally{sending.current=false;setThinking(false);setOutgoing(null);setBusy(false)}
  };

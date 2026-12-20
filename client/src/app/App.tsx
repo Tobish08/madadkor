@@ -92,13 +92,23 @@ function AppContent() {
  const displayName=session?.user.user_metadata?.display_name||session?.user.user_metadata?.full_name||'Member';
  useEffect(()=>{
   if(!session?.user)return;
+  if(session.user.is_anonymous)return;
   void removeDeviceValue(guestSessionKey).catch(()=>setError('Could not clear the saved guest session.'));
  },[session?.user]);
  useEffect(()=>{
-  if(session?.user)void saveProfile(session.user,displayName,language).then(({error})=>{if(error)setError(error)}).catch(()=>setError('Could not sync your profile. Please retry.'));
+  if(session?.user&&!session.user.is_anonymous)void saveProfile(session.user,displayName,language).then(({error})=>{if(error)setError(error)}).catch(()=>setError('Could not sync your profile. Please retry.'));
  },[session?.user,displayName,language]);
+ const isGuest=session?.user?Boolean(session.user.is_anonymous):guest;
  async function enterGuest(){
-  try{await setDeviceValue(guestSessionKey,'1');setGuest(true);setError('')}
+  try{
+   await setDeviceValue(guestSessionKey,'1');
+   setGuest(true);
+   setError('');
+   if(supabase){
+    const {error}=await supabase.auth.signInAnonymously();
+    if(error)setError(`Online guest features are unavailable. Enable anonymous sign-ins in Supabase. ${error.message}`);
+   }else setError('Online guest features are unavailable because Supabase is not configured.');
+  }
   catch(error){setError(error instanceof Error?error.message:'Could not save the guest session. Please try again.')}
  }
  async function leave(){try{await signOut();await removeDeviceValue(guestSessionKey);setGuest(false);setRecovery(false)}catch(error){setError((error as Error).message)}}
@@ -106,9 +116,9 @@ function AppContent() {
  return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:C.paper}}>
   <WebMotion/><StatusBar style={preferences.theme==='dark'?'light':'dark'}/>
   {ready&&!!error&&<Text accessibilityRole="alert" onPress={()=>setError('')} style={{color:C.danger,padding:12}}>{error} ×</Text>}
-  {ready&&<MotionView key={recovery?'recovery':session?'workspace':guest?'guest':'welcome'} style={{flex:1,minHeight:0}}>
+  {ready&&<MotionView key={recovery?'recovery':session?'workspace':isGuest?'guest':'welcome'} style={{flex:1,minHeight:0}}>
   {recovery&&session?<View style={{flex:1,justifyContent:'center',padding:20}}><AccountPanel language={language} recovery onDone={()=>setRecovery(false)} onSignOut={leave}/></View>
-   :session||guest?<MainScreen key={session?.user.id||'guest'} language={language} onLanguage={setLanguage} onSignOut={leave} onAccountDeleted={()=>{setGuest(false);setRecovery(false);setSession(null);setError('')}} guest={!session} userId={session?.user.id} displayName={displayName}/>
+   :session||guest?<MainScreen key={session?.user.id||'guest'} language={language} onLanguage={setLanguage} onSignOut={leave} onAccountDeleted={()=>{setGuest(false);setRecovery(false);setSession(null);setError('')}} guest={isGuest} userId={session?.user.id} displayName={displayName}/>
    :<AuthScreen language={language} onLanguage={setLanguage} onGuest={enterGuest} onMessage={setError}/>}
   </MotionView>}
  </SafeAreaView>
