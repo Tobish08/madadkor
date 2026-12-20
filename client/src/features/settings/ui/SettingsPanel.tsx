@@ -20,41 +20,42 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
  const option={minHeight:44,flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'center' as const,gap:8,paddingHorizontal:14,borderRadius:13,borderWidth:1,borderColor:C.line};
  const heading={fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:C.ink};
  const iconBox={width:34,height:34,borderRadius:12,backgroundColor:C.violetLight,alignItems:'center' as const,justifyContent:'center' as const};
+ const cardHeader={position:'relative' as const,minHeight:34,alignItems:'center' as const,justifyContent:'center' as const};
+ const headerIcon={...iconBox,position:'absolute' as const,left:0};
+ const centeredHeading={...heading,textAlign:'center' as const,paddingHorizontal:42};
  const selectedOption={backgroundColor:C.violetLight,borderColor:C.violet};
  const optionText={fontFamily:'PlusJakartaSans_600SemiBold',fontSize:14,color:C.ink};
  return <View style={{width:'100%',maxWidth:680,alignSelf:'center',alignItems:'center',gap:18,padding:wide?6:0}}>
   <Text role="heading" aria-level={1} style={{fontFamily:'PlusJakartaSans_800ExtraBold',fontSize:27,color:C.ink,textAlign:'center'}}>{copy.title}</Text>
   <View style={{width:'100%',alignItems:'center',gap:14}}>
    <View style={card}>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
-     <View style={iconBox}><MaterialCommunityIcons name="theme-light-dark" size={18} color={C.violet}/></View>
-     <Text style={heading}>{copy.appearance}</Text>
+    <View style={cardHeader}>
+     <View style={headerIcon}><MaterialCommunityIcons name="theme-light-dark" size={18} color={C.violet}/></View>
+     <Text style={centeredHeading}>{copy.appearance}</Text>
     </View>
     <View style={{flexDirection:'row',gap:10}}>
      {(['light','dark'] as const).map(theme=><TouchableOpacity key={theme} accessibilityRole="button" accessibilityLabel={theme==='light'?copy.lightTheme:copy.darkTheme} accessibilityState={{selected:preferences.theme===theme}} onPress={()=>update({theme})} style={[option,{flex:1,flexWrap:'wrap',paddingHorizontal:5},preferences.theme===theme&&selectedOption]}>
-      <MaterialCommunityIcons name={theme==='light'?'white-balance-sunny':'weather-night'} size={18} color={preferences.theme===theme?C.violet:C.muted}/>
-      <Text style={[optionText,{textAlign:'center',flexShrink:1}]}>{theme==='light'?copy.lightTheme:copy.darkTheme}</Text>
+      <MaterialCommunityIcons style={{position:'absolute',left:10}} name={theme==='light'?'white-balance-sunny':'weather-night'} size={18} color={preferences.theme===theme?C.violet:C.muted}/>
+      <Text style={[optionText,{flex:1,textAlign:'center',paddingHorizontal:20}]}>{theme==='light'?copy.lightTheme:copy.darkTheme}</Text>
      </TouchableOpacity>)}
     </View>
    </View>
    <View style={card}>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
-     <View style={iconBox}><MaterialCommunityIcons name="translate" size={18} color={C.violet}/></View>
-     <Text style={heading}>{copy.language}</Text>
+    <View style={cardHeader}>
+     <View style={headerIcon}><MaterialCommunityIcons name="translate" size={18} color={C.violet}/></View>
+     <Text style={centeredHeading}>{copy.language}</Text>
     </View>
     <View style={{flexDirection:'row',gap:10}}>
      {(['tj','ru','en'] as Lang[]).map(lang=><TouchableOpacity key={lang} accessibilityRole="button" accessibilityState={{selected:lang===language}} onPress={()=>onLanguage(lang)} style={[option,{flex:1},lang===language&&selectedOption]}>
-      <Text style={optionText}>{lang.toUpperCase()}</Text>
-      {lang===language&&<MaterialCommunityIcons name="check" size={16} color={C.violet}/>}
+      <Text style={[optionText,{flex:1,textAlign:'center'}]}>{lang.toUpperCase()}</Text>
+      {lang===language&&<MaterialCommunityIcons style={{position:'absolute',right:10}} name="check" size={16} color={C.violet}/>}
      </TouchableOpacity>)}
     </View>
    </View>
    <View style={card}>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
-     <View style={iconBox}><MaterialCommunityIcons name="volume-high" size={18} color={C.violet}/></View>
-     <View style={{alignItems:'center',gap:2}}>
-      <Text style={heading}>{copy.voice}</Text>
-     </View>
+    <View style={cardHeader}>
+     <View style={headerIcon}><MaterialCommunityIcons name="volume-high" size={18} color={C.violet}/></View>
+     <Text style={centeredHeading}>{copy.voice}</Text>
     </View>
     <View style={{height:1,backgroundColor:C.line}}/>
     <View style={{alignItems:'center',gap:12}}>
@@ -67,9 +68,9 @@ export default function SettingsPanel({language,onLanguage,userId,onAccountDelet
     </View>
    </View>
    {userId&&<View style={[card,{borderColor:C.line,backgroundColor:C.white}]}>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:11}}>
-     <View style={{...iconBox,backgroundColor:C.apricotLight}}><MaterialCommunityIcons name="account-remove-outline" size={18} color={C.danger}/></View>
-     <View style={{maxWidth:440,gap:2}}>
+    <View style={cardHeader}>
+     <View style={{...headerIcon,backgroundColor:C.apricotLight}}><MaterialCommunityIcons name="account-remove-outline" size={18} color={C.danger}/></View>
+     <View style={{width:'100%',maxWidth:440,gap:2,paddingHorizontal:42}}>
       <Text style={[heading,{color:C.danger,textAlign:'center'}]}>{copy.account}</Text>
       <Text style={{fontFamily:'PlusJakartaSans_400Regular',fontSize:13,lineHeight:19,color:C.muted,textAlign:'center'}}>{copy.deleteHint}</Text>
      </View>
