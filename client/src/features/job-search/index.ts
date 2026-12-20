@@ -1,1 +1,1 @@
-export { default } from './ui/JobSearch';
+export { default, JobResults, type Job } from './ui/JobSearch';

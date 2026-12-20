@@ -19,7 +19,7 @@ import { supabase } from '../../../shared/lib/supabase';
 import { getFunctionErrorMessage } from '../../../shared/lib/functionError';
 import { loadGuestPlan, loadPlan, saveGuestPlan, savePlan, type MigrationProfile } from '../../../entities/migration-plan';
 import SocialHub from '../../../widgets/social';
-import JobSearchScreen from '../../../features/job-search';
+import JobSearchScreen, { JobResults, type Job } from '../../../features/job-search';
 import DownloadsPage, { appsLabels } from '../../downloads';
 import { DifficultyRating, VisaGuide } from '../../../features/migration-guidance';
 import SearchFallback from '../../../features/job-search/ui/SearchFallback';
@@ -32,7 +32,8 @@ type Props = { language: Lang; onLanguage: (lang:Lang)=>void; onSignOut:()=>void
 type DiscoveryResult = {
   destination?: { name?: string; guide?: unknown[]; [key:string]: unknown };
   alternatives?: unknown[];
-  jobs?: { title:string; employer?:string; country?:string; summary?:string; posted?:string; url?:string }[];
+  jobs?: Job[];
+  searchUnavailable?: boolean;
   sources?: { url:string; title?:string; content?:string }[];
   note?: string;
 };
@@ -331,6 +332,7 @@ function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:
   {!busy&&!destination&&!discovery?.searchUnavailable&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
   {destination&&<View nativeID="destination-result" style={styles.profileCard}><Text style={styles.cardKicker}>{words.match}</Text><Text style={styles.destinationName}>{destination.name}</Text><Text style={styles.profileHint}>{destination.reason}</Text><DifficultyRating language={language} assessment={destination}/>{destination.salary&&<Text style={styles.profileLabel}>{words.pay}: {destination.salary}</Text>}{destination.estimated_cost&&<Text style={styles.profileLabel}>{words.cost}: {destination.estimated_cost}</Text>}<VisaGuide language={language} guide={destination.guide}/>{Array.isArray(destination.checks)&&destination.checks.map((item:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.profileHint}>{item.text}</Text>{item.url&&<TouchableOpacity onPress={()=>Linking.openURL(item.url)}><Text style={styles.changeLinkText}>{words.source} ↗</Text></TouchableOpacity>}</View>)}{Array.isArray(discovery.alternatives)&&discovery.alternatives.length>0&&<><Text style={[styles.sectionTitle,{marginTop:14}]}>{words.alternatives}</Text>{discovery.alternatives.map((a:any,i:number)=><View key={i} style={styles.recommendation}><Text style={styles.recommendName}>{a.name}</Text><Text style={styles.profileHint}>{a.reason}</Text><DifficultyRating language={language} assessment={a}/></View>)}</>}<Text style={styles.legalNote}>{(!discovery.searchUnavailable&&discovery.note)||words.safety}</Text><TouchableOpacity onPress={onSave} style={styles.saveButton}><Text style={styles.saveText}>{value('save',language)}　↗</Text></TouchableOpacity></View>}
 
+  {Array.isArray(discovery?.jobs) && <JobResults jobs={discovery.jobs} language={language} showHeading/>}
  </View>
 }
 
