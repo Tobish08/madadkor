@@ -237,9 +237,18 @@ function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:
  const destination=discovery?.destination;
  return <View>
   <View style={[styles.profileCard,{marginTop:0,gap:16}]}>
-   {[workFields,travelFields].map((fields,index)=><View key={groups[index]} style={{gap:8}}>
-    <Text role="heading" aria-level={2} style={[styles.sectionTitle,{marginTop:0}]}>{groups[index]}</Text>
-    <View style={styles.formGrid}>
+   {[workFields,travelFields].map((fields,index)=><View key={groups[index]} style={{backgroundColor:C.paper,borderWidth:1,borderColor:C.line,borderRadius:18,padding:14,gap:12}}>
+     <View style={[styles.formHeading,{paddingBottom:10,borderBottomWidth:1,borderColor:C.line}]}>
+       <View style={styles.formHeadingIcon}>
+         <MaterialCommunityIcons name={index===0?'briefcase-outline':'map-marker-path'} size={22} color={C.violet}/>
+       </View>
+       <View style={{flex:1,minWidth:0,gap:2}}>
+         <Text style={[styles.stepCount,{marginTop:0}]}>{`0${index+1} / 02`}</Text>
+         <Text role="heading" aria-level={2} style={[styles.sectionTitle,{marginTop:0,fontSize:18}]}>{groups[index]}</Text>
+       </View>
+       <MaterialCommunityIcons name={index===0?'account-tie-outline':'airplane-clock'} size={20} color={C.muted}/>
+     </View>
+     <View style={styles.formGrid}>
       {fields.map(([key,label,placeholder])=><View key={key} style={[styles.formField,width>=720&&styles.formFieldHalf]}>
         <Text style={styles.profileLabel}>{label}</Text>
         <TextInput accessibilityLabel={label} keyboardType={key==='budget'?'numeric':'default'}
@@ -248,7 +257,11 @@ function Planner({language,onSave,profile,onProfile,onRecommend,discovery,busy}:
       </View>)}
     </View>
    </View>)}
-   <TouchableOpacity accessibilityRole="button" onPress={onRecommend} disabled={busy} style={[styles.recommendButton,{marginTop:0},busy&&styles.recommendButtonBusy]}><Text style={styles.recommendText}>{busy?words.busy:words.button}</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={onRecommend} disabled={busy} style={[styles.recommendButton,{marginTop:0},busy&&styles.recommendButtonBusy]}>
+    <MaterialCommunityIcons name="compass-outline" size={20} color={C.onAccent}/>
+    <Text style={styles.recommendText}>{busy?words.busy:words.button}</Text>
+    <MaterialCommunityIcons name="arrow-right" size={18} color={C.onAccent}/>
+   </TouchableOpacity>
    <Text style={[styles.formFootnote,{marginTop:0}]}><MaterialCommunityIcons name="lock-outline" size={13} color={C.muted}/>　{language==='ru'?'Не указывайте номер паспорта или другие документы.':language==='tj'?'Рақами шиноснома ё маълумоти ҳуҷҷатҳоро нанависед.':'Don’t enter passport numbers or identity documents.'}</Text>
   </View>
   {!busy&&!destination&&!!discovery?.note&&<View style={styles.profileCard}><Text accessibilityRole="status" style={styles.profileHint}>{discovery.note}</Text></View>}
