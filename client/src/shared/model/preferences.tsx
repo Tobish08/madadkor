@@ -3,11 +3,11 @@ import { Platform } from 'react-native';
 import { C, ColorsContext, lightColors, darkColors } from '../lib/theme';
 import { useEffect, createContext, useContext, useState, type ReactNode } from 'react';
 type Preferences={theme:'light'|'dark';rate:number};
-const defaults:Preferences={theme:'dark',rate:1};
+const defaults:Preferences={theme:'light',rate:1};
 const Context=createContext({preferences:defaults,update:(_value:Partial<Preferences>)=>{}});
 export function PreferencesProvider({children}:{children:ReactNode}){
  const [preferences,setPreferences]=useState<Preferences>(()=>{
-  try {const saved=JSON.parse(localStorage.getItem('madadkor-preferences')||'{}');return {theme:saved.theme==='light'?'light':'dark',rate:[.8,1,1.2].includes(saved.rate)?saved.rate:1}}catch{return defaults}
+  try {const saved=JSON.parse(localStorage.getItem('madadkor-preferences')||'{}');return {theme:saved.theme==='dark'?'dark':'light',rate:[.8,1,1.2].includes(saved.rate)?saved.rate:1}}catch{return defaults}
  });
  useEffect(()=>{
   if(typeof document==='undefined')return;
@@ -22,7 +22,7 @@ export function PreferencesProvider({children}:{children:ReactNode}){
   void AsyncStorage.getItem('madadkor-preferences').then(raw=>{
    if(!active||!raw)return;
    const saved=JSON.parse(raw);
-   setPreferences({theme:saved.theme==='light'?'light':'dark',rate:[.8,1,1.2].includes(saved.rate)?saved.rate:1});
+   setPreferences({theme:saved.theme==='dark'?'dark':'light',rate:[.8,1,1.2].includes(saved.rate)?saved.rate:1});
   }).catch(()=>{});
   return ()=>{active=false};
  },[]);

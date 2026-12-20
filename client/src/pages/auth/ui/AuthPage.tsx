@@ -4,8 +4,7 @@ import ThemeSwitch from '../../../shared/ui/ThemeSwitch';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Logo from '../../../shared/ui/Logo';
 import { useState } from 'react';
-import { ImageBackground, Keyboard, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Keyboard, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useColors } from '../../../shared/lib/theme';
 import { type Lang, value } from '../../../shared/lib/data';
 import { isSupabaseConfigured } from '../../../shared/lib/supabase';
@@ -82,16 +81,6 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
       ))}
     </View>
   );
-  const introKicker = {
-    en: 'SAFER WORK MIGRATION',
-    ru: 'БЕЗОПАСНЫЙ МАРШРУТ ДЛЯ РАБОТЫ',
-    tj: 'САФАРИ БЕХАТАР БАРОИ КОР',
-  }[t];
-  const journeyLabels = {
-    en: ['Plan', 'Check', 'Get help'],
-    ru: ['План', 'Проверить', 'Помощь'],
-    tj: ['Нақша', 'Санҷиш', 'Ёрӣ'],
-  }[t];
   const panel = (
     <View nativeID="auth-panel" style={[styles.formCard, wide && styles.formCardWide]}>
       <Text role="heading" aria-level={1} style={styles.formTitle}>{value(mode,t)}</Text>
@@ -113,32 +102,20 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
     </View>
   );
   return (
-    <View style={styles.scene}>
-      <ImageBackground source={require('../../../../assets/madadkor-landscape.png')} resizeMode="cover" style={StyleSheet.absoluteFill}/>
-      <LinearGradient pointerEvents="none" colors={['rgba(10,18,24,0.52)','rgba(12,24,23,0.82)','rgba(10,18,24,0.84)']}
-        start={{x:.5,y:0}} end={{x:.5,y:1}} style={StyleSheet.absoluteFill}/>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-      <MotionView style={[styles.frame,wide&&styles.frameWide]}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <MotionView style={styles.frame}>
         <View style={styles.header}><Logo compact={width<360}/><View style={styles.preferences}>{languages}<ThemeSwitch/></View></View>
-        <View style={[styles.authBody,wide&&styles.authBodyWide]}>
-          <View style={[styles.intro,wide?styles.introWide:styles.introMobile]}>
-            {!wide&&<>
-              <ImageBackground source={require('../../../../assets/madadkor-landscape.png')} resizeMode="cover"
-                imageStyle={styles.introImage} style={StyleSheet.absoluteFill}/>
-              <LinearGradient pointerEvents="none" colors={['rgba(12,21,26,0.2)','rgba(12,24,23,0.76)']}
-                start={{x:.5,y:0}} end={{x:.5,y:1}} style={StyleSheet.absoluteFill}/>
-            </>}
+        <View style={styles.authBody}>
+          {wide&&<View style={styles.intro}>
             <View style={styles.introIcon}>
               <MaterialCommunityIcons name="compass-rose" size={28} color={C.bannerAccent}/>
             </View>
             <View style={styles.introCopy}>
-              <Text style={styles.introKicker}>{introKicker}</Text>
-              <Text style={[styles.introTitle,styles.introTitleWide]}>{value('greeting',t)}</Text>
-              <Text style={[styles.introText,styles.introTextWide]}>{value('plannerIntro',t)}</Text>
-              <View style={styles.journeyTags}>{journeyLabels.map(label=><Text key={label} style={styles.journeyTag}>{label}</Text>)}</View>
+              <Text style={styles.introTitle}>{value('greeting',t)}</Text>
+              <Text style={styles.introText}>{value('plannerIntro',t)}</Text>
             </View>
-          </View>
-          <View style={[styles.authColumn,wide&&styles.authColumnWide]}>
+          </View>}
+          <View style={styles.authColumn}>
             {panel}
             <TouchableOpacity accessibilityRole="button" onPress={onGuest} style={styles.guestButton}>
               <Text style={styles.guestText}>{({en:'Continue as guest',ru:'Продолжить как гость',tj:'Ҳамчун меҳмон идома диҳед'})[t]}</Text>
@@ -147,8 +124,7 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
           </View>
         </View>
       </MotionView>
-      </ScrollView>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -160,11 +136,10 @@ function Field({label,value,onChangeText,placeholder,secureTextEntry,autoCapital
 }
 
 const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
-  scene:{flex:1,backgroundColor:'#111B1A',overflow:'hidden'},
-  scroll:{flex:1,backgroundColor:'transparent'},
-  scrollContent:{flexGrow:1,minHeight:'100%',paddingHorizontal:20,paddingVertical:24,justifyContent:'center',alignItems:'center'},
-  frame:{width:'100%',maxWidth:460,gap:20},
-  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,paddingHorizontal:12,paddingVertical:8},
+  scroll:{flex:1,backgroundColor:C.paper},
+  scrollContent:{flexGrow:1,paddingHorizontal:16,paddingVertical:24,justifyContent:'center',alignItems:'center'},
+  frame:{width:'100%',maxWidth:460,gap:16},
+  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
   preferences:{flexDirection:'row',alignItems:'center',gap:8},
   languages:{flexDirection:'row',gap:2,backgroundColor:C.white,padding:3,borderRadius:12,borderWidth:1,borderColor:C.line},
   languageOption:{minWidth:36,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:8},
@@ -172,26 +147,19 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   languageText:{color:C.muted,fontFamily:bold,fontSize:12},
   languageTextActive:{color:C.violet},
   authBody:{gap:12},
-  authBodyWide:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:56},
-  intro:{position:'relative',overflow:'hidden',borderRadius:24,borderWidth:1,borderColor:'rgba(255,255,255,0.16)',flexDirection:'column',alignItems:'flex-start',justifyContent:'center',gap:18,padding:20,backgroundColor:C.banner},
-  introWide:{flex:1,minWidth:0,minHeight:430,padding:30,gap:24,borderWidth:0,borderRadius:0,backgroundColor:'transparent'},
-  introMobile:{minHeight:208},
-  introImage:{borderRadius:24},
+  intro:{
+    backgroundColor:C.banner,borderColor:C.bannerEdge,borderWidth:1,borderRadius:20,
+    flexDirection:'row',alignItems:'flex-start',gap:14,padding:18,
+  },
   introIcon:{
-    width:54,height:54,borderRadius:18,backgroundColor:'rgba(237,218,180,0.15)',borderWidth:1,borderColor:'rgba(237,218,180,0.28)',
+    width:44,height:44,borderRadius:12,backgroundColor:C.bannerEdge,
     alignItems:'center',justifyContent:'center',
   },
-  introCopy:{flex:1,minWidth:0,gap:10,zIndex:1},
-  introKicker:{color:C.bannerAccent,fontFamily:bold,fontSize:11,letterSpacing:1.6},
-  introTitle:{color:'#F4F2E9',fontFamily:heavy,fontSize:25,lineHeight:32,letterSpacing:-.4},
-  introTitleWide:{fontSize:42,lineHeight:50,maxWidth:540},
-  introText:{color:'#D3DBD2',fontFamily:font,fontSize:14,lineHeight:20},
-  introTextWide:{fontSize:17,lineHeight:27,maxWidth:500},
-  journeyTags:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:3},
-  journeyTag:{color:'#F4F2E9',fontFamily:semibold,fontSize:12,borderWidth:1,borderColor:'rgba(255,255,255,0.25)',backgroundColor:'rgba(14,25,26,0.38)',borderRadius:99,paddingHorizontal:13,paddingVertical:8,overflow:'hidden'},
+  introCopy:{flex:1,minWidth:0,gap:4},
+  introTitle:{color:C.bannerInk,fontFamily:heavy,fontSize:22,lineHeight:28,letterSpacing:-.4},
+  introText:{color:C.bannerMuted,fontFamily:font,fontSize:14,lineHeight:20},
   authColumn:{minWidth:0},
-  authColumnWide:{width:420,maxWidth:'100%'},
-  formCard:{backgroundColor:C.white,borderRadius:22,padding:18,borderWidth:1,borderColor:C.line,boxShadow:'0px 24px 60px rgba(0,0,0,0.28)'},
+  formCard:{backgroundColor:C.white,borderRadius:20,padding:18,borderWidth:1,borderColor:C.line},
   formCardWide:{padding:26},
   modeLink:{minHeight:44,alignItems:'center',justifyContent:'center',marginTop:8},
   modeText:{color:C.violet,fontFamily:semibold,fontSize:14,textAlign:'center'},
@@ -213,7 +181,6 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   disabledButton:{opacity:.5},
   primaryText:{color:C.onAccent,fontFamily:bold,fontSize:15},
   configNote:{fontFamily:font,color:C.muted,fontSize:14,lineHeight:20,marginTop:8,textAlign:'center'},
-  guestButton:{alignSelf:'center',paddingHorizontal:18,paddingVertical:12,marginTop:8,borderRadius:99,borderWidth:1,borderColor:'rgba(255,255,255,0.22)',backgroundColor:'rgba(16,28,30,0.76)',flexDirection:'row',alignItems:'center',gap:8},
-  guestText:{fontFamily:semibold,fontSize:14,color:'#F4F2E9'},
-  frameWide:{maxWidth:1180,gap:24},
+  guestButton:{alignSelf:'center',paddingHorizontal:12,paddingVertical:14,flexDirection:'row',alignItems:'center',gap:8},
+  guestText:{fontFamily:semibold,fontSize:14,color:C.violet},
 });
