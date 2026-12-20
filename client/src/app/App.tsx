@@ -16,8 +16,10 @@ import type { Lang } from '../shared/lib/data';
 import { saveProfile, signOut, handleAuthCallback } from '../entities/session';
 import { initialWebAuthUrl, supabase } from '../shared/lib/supabase';
 import { useColors } from '../shared/lib/theme';
+import { getDeviceValue, removeDeviceValue, setDeviceValue } from '../shared/lib/deviceStorage';
 
 export default function App(){return <PreferencesProvider><AppBoundary><AppContent/></AppBoundary></PreferencesProvider>;}
+const guestSessionKey = 'madadkor-guest-session';
 function AppContent() {
  const {preferences}=usePreferences();
  const C = useColors();
@@ -25,10 +27,16 @@ function AppContent() {
  const [fontsLoaded,fontError] = useFonts({PlusJakartaSans_400Regular,PlusJakartaSans_600SemiBold,PlusJakartaSans_700Bold,PlusJakartaSans_800ExtraBold});
  const [session,setSession]=useState<Session|null>(null);
  const [guest,setGuest]=useState(false);
+ const [guestReady,setGuestReady]=useState(false);
  const [initializing,setInitializing]=useState(Boolean(supabase));
  const [recovery,setRecovery]=useState(false);
  const [error,setError]=useState('');
  const [language,setLanguage]=useState<Lang>('ru');
+ useEffect(()=>{
+  let active=true;
+  void getDeviceValue(guestSessionKey).then(value=>{if(active)setGuest(value==='1')}).catch(()=>{if(active)setError('Could not restore the guest session from this device.')}).finally(()=>{if(active)setGuestReady(true)});
+  return ()=>{active=false};
+ },[]);
  useEffect(()=>{
   const client=supabase;
   if(!client)return;
@@ -83,17 +91,25 @@ function AppContent() {
  },[]);
  const displayName=session?.user.user_metadata?.display_name||session?.user.user_metadata?.full_name||'Member';
  useEffect(()=>{
+  if(!session?.user)return;
+  void removeDeviceValue(guestSessionKey).catch(()=>setError('Could not clear the saved guest session.'));
+ },[session?.user]);
+ useEffect(()=>{
   if(session?.user)void saveProfile(session.user,displayName,language).then(({error})=>{if(error)setError(error)}).catch(()=>setError('Could not sync your profile. Please retry.'));
  },[session?.user,displayName,language]);
- async function leave(){try{await signOut();setGuest(false);setRecovery(false)}catch(error){setError((error as Error).message)}}
- const ready=(fontsLoaded||Boolean(fontError))&&!initializing;
+ async function enterGuest(){
+  try{await setDeviceValue(guestSessionKey,'1');setGuest(true);setError('')}
+  catch(error){setError(error instanceof Error?error.message:'Could not save the guest session. Please try again.')}
+ }
+ async function leave(){try{await signOut();await removeDeviceValue(guestSessionKey);setGuest(false);setRecovery(false)}catch(error){setError((error as Error).message)}}
+ const ready=(fontsLoaded||Boolean(fontError))&&!initializing&&guestReady;
  return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:C.paper}}>
   <WebMotion/><StatusBar style={preferences.theme==='dark'?'light':'dark'}/>
   {ready&&!!error&&<Text accessibilityRole="alert" onPress={()=>setError('')} style={{color:C.danger,padding:12}}>{error} ×</Text>}
   {ready&&<MotionView key={recovery?'recovery':session?'workspace':guest?'guest':'welcome'} style={{flex:1,minHeight:0}}>
   {recovery&&session?<View style={{flex:1,justifyContent:'center',padding:20}}><AccountPanel language={language} recovery onDone={()=>setRecovery(false)} onSignOut={leave}/></View>
    :session||guest?<MainScreen key={session?.user.id||'guest'} language={language} onLanguage={setLanguage} onSignOut={leave} onAccountDeleted={()=>{setGuest(false);setRecovery(false);setSession(null);setError('')}} guest={!session} userId={session?.user.id} displayName={displayName}/>
-   :<AuthScreen language={language} onLanguage={setLanguage} onGuest={()=>setGuest(true)} onMessage={setError}/>}
+   :<AuthScreen language={language} onLanguage={setLanguage} onGuest={enterGuest} onMessage={setError}/>}
   </MotionView>}
  </SafeAreaView>
  <LaunchScreen ready={ready}/>

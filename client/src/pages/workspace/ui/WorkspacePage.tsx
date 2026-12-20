@@ -17,7 +17,7 @@ import { useColors } from '../../../shared/lib/theme';
 import { DATA, type Lang, value } from '../../../shared/lib/data';
 import { supabase } from '../../../shared/lib/supabase';
 import { getFunctionErrorMessage } from '../../../shared/lib/functionError';
-import { loadPlan, savePlan, type MigrationProfile } from '../../../entities/migration-plan';
+import { loadGuestPlan, loadPlan, saveGuestPlan, savePlan, type MigrationProfile } from '../../../entities/migration-plan';
 import SocialHub from '../../../widgets/social';
 import JobSearchScreen from '../../../features/job-search';
 import DownloadsPage, { appsLabels } from '../../downloads';
@@ -45,6 +45,7 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const openMessage=(id:string)=>{setInitialPeer(id);setMoreOpen(false);setAccountOpen(false);setSettingsOpen(false);setTab('chats')};
   const [tab,setTab]=useState<Tab>('plan');
   const [discovery,setDiscovery]=useState<any|null>(null);
+  const [guestPlanReady,setGuestPlanReady]=useState(!guest);
   const [toast,setToast]=useState('');
   const [toastError,setToastError]=useState(false);
   const [profile,setProfile]=useState<MigrationProfile>({education:'',skills:'',workType:'',languages:'',timeline:'',budget:'',citizenship:'',residence:''});
@@ -76,9 +77,33 @@ export default function MainScreen({language,onLanguage,onSignOut,onAccountDelet
   const navigateTab=(next:Tab)=>{
     setMoreOpen(false);setAccountOpen(false);setSettingsOpen(false);setEditPublic(false);setInitialPeer(undefined);setTab(next);
   };
-  useEffect(()=>{if(userId){void loadPlan(userId).then(({profile:savedProfile,budget,discovery})=>{setProfile(v=>({...v,...savedProfile,budget:budget!==null?String(budget):v.budget}));if(discovery)setDiscovery(discovery)}).catch(()=>showToast('Could not load your plan. Please retry.',true)) }},[userId]);
-  const recommend=async()=>{if(recommending)return;if(!userId){onSignOut();return}if(!Number.isFinite(Number(profile.budget))||Number(profile.budget)<0){showToast('Enter a valid budget of 0 or more.',true);return}if(!profile.education.trim()||!profile.skills.trim()||!profile.budget.trim()||!profile.timeline.trim()){showToast(language==='ru'?'Заполните образование, навыки, бюджет и срок поездки.':language==='tj'?'Маълумот, малака, буҷа ва вақти сафарро пур кунед.':'Fill education, skills, budget, and travel timing first.',true);return}if(!supabase){showToast('Connect Supabase to get AI recommendations.',true);return}setRecommending(true);try{const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{action:'discover',language,profile}});setRecommending(false);if(error){showToast(await getFunctionErrorMessage(error),true);return}setDiscovery(data);}catch(error){showToast(error instanceof Error?error.message:'Search failed. Please retry.',true)}finally{setRecommending(false)}};
+  useEffect(()=>{
+    if(guest){
+      let active=true;
+      void loadGuestPlan().then(({profile:savedProfile,budget,discovery:savedDiscovery})=>{
+        if(!active)return;
+        setProfile(v=>({...v,...savedProfile,budget:budget!==null?String(budget):savedProfile.budget??v.budget}));
+        if(savedDiscovery)setDiscovery(savedDiscovery);
+        setGuestPlanReady(true);
+      }).catch(error=>{if(active)showToast(error instanceof Error?error.message:'Could not load the saved guest plan.',true)});
+      return ()=>{active=false};
+    }
+    if(userId)void loadPlan(userId).then(({profile:savedProfile,budget,discovery:savedDiscovery})=>{setProfile(v=>({...v,...savedProfile,budget:budget!==null?String(budget):v.budget}));if(savedDiscovery)setDiscovery(savedDiscovery)}).catch(()=>showToast('Could not load your plan. Please retry.',true));
+  },[guest,userId]);
+  useEffect(()=>{
+    if(!guest||!guestPlanReady)return;
+    const timer=setTimeout(()=>{void saveGuestPlan(discovery?.destination?.name??'',t,profile,discovery).catch(error=>{setToast(error instanceof Error?error.message:'Could not save the guest plan.');setToastError(true)})},400);
+    return ()=>clearTimeout(timer);
+  },[guest,guestPlanReady,profile,discovery,t]);
+  const recommend=async()=>{if(recommending)return;if(!userId){showToast(t==='ru'?'Для ИИ-рекомендаций войдите в аккаунт.':t==='tj'?'Барои тавсияҳои зеҳни сунъӣ ба ҳисоб ворид шавед.':'Sign in to get AI recommendations.',true);return}if(!Number.isFinite(Number(profile.budget))||Number(profile.budget)<0){showToast('Enter a valid budget of 0 or more.',true);return}if(!profile.education.trim()||!profile.skills.trim()||!profile.budget.trim()||!profile.timeline.trim()){showToast(language==='ru'?'Заполните образование, навыки, бюджет и срок поездки.':language==='tj'?'Маълумот, малака, буҷа ва вақти сафарро пур кунед.':'Fill education, skills, budget, and travel timing first.',true);return}if(!supabase){showToast('Connect Supabase to get AI recommendations.',true);return}setRecommending(true);try{const {data,error}=await supabase.functions.invoke('migration-assistant',{body:{action:'discover',language,profile}});setRecommending(false);if(error){showToast(await getFunctionErrorMessage(error),true);return}setDiscovery(data);}catch(error){showToast(error instanceof Error?error.message:'Search failed. Please retry.',true)}finally{setRecommending(false)}};
   const save=async()=>{
+    if(guest){
+      try{
+        await saveGuestPlan(discovery?.destination?.name??'',t,profile,discovery);
+        showToast(t==='ru'?'План сохранён на устройстве.':t==='tj'?'Нақша дар дастгоҳ сабт шуд.':'Plan saved on this device.');
+      }catch(error){showToast(error instanceof Error?error.message:'Could not save the guest plan.',true)}
+      return;
+    }
     if(!userId){showToast(t==='ru'?'Войдите, чтобы сохранить маршрут в аккаунте.':t==='en'?'Log in to sync this route to your account.':'Барои сабти нақша ба ҳисоб ворид шавед.',true);return;}
     const result=await savePlan(userId,discovery?.destination?.name??'',t,profile,discovery);
     showToast(result.error?result.error:value('saved',t),Boolean(result.error));

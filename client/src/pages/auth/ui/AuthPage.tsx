@@ -30,8 +30,8 @@ export default function AuthScreen({ language, onLanguage, onGuest, onMessage }:
   const wide = width >= 900;
   const t = language;
   const heroCopy={
-    en:{welcome:'Welcome back',continue:'Sign in to continue',signup:'Create an account to plan your next step.'},
-    ru:{welcome:'С возвращением',continue:'Войдите, чтобы продолжить',signup:'Создайте аккаунт, чтобы спланировать следующий шаг.'},
+    en:{welcome:'Welcome',continue:'Sign in to continue',signup:'Create an account to plan your next step.'},
+    ru:{welcome:'Добро пожаловать',continue:'Войдите, чтобы продолжить',signup:'Создайте аккаунт, чтобы спланировать следующий шаг.'},
     tj:{welcome:'Хуш омадед',continue:'Барои идома ворид шавед',signup:'Барои нақшаи қадами нав ҳисоб созед.'},
   }[t];
   const heroTitle=mode==='login'?heroCopy.welcome:value('signup',t);
@@ -216,6 +216,6 @@ const make_styles = (C: ReturnType<typeof useColors>) => StyleSheet.create({
   disabledButton:{opacity:.5},
   primaryText:{flex:1,color:C.onAccent,fontFamily:bold,fontSize:16,textAlign:'center',marginLeft:20},
   configNote:{fontFamily:font,color:C.muted,fontSize:14,lineHeight:20,marginTop:8,textAlign:'center'},
-  guestButton:{alignSelf:'center',paddingHorizontal:16,paddingVertical:13,flexDirection:'row',alignItems:'center',gap:8,borderRadius:15},
+  guestButton:{alignSelf:'center',marginTop:14,paddingHorizontal:16,paddingVertical:13,flexDirection:'row',alignItems:'center',gap:8,borderRadius:15},
   guestText:{fontFamily:semibold,fontSize:14,color:C.violet},
 });
